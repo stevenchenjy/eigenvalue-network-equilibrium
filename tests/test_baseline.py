@@ -3,6 +3,7 @@ import pytest
 
 from network_models.convergence import simulate
 from network_models.eigen_analysis import stationary_distribution
+from network_models.four_room_reference import four_room_expected_steps
 from network_models.matrices import four_room
 
 
@@ -28,3 +29,10 @@ def test_stationary_reference():
 @pytest.mark.parametrize("c,expected",[(.4,5),(.1,31),(.01,342)])
 def test_prompt_software_reference_times(c,expected):
     assert simulate(four_room(c),[1,0,0,0]).convergence_time == expected
+
+
+def test_four_room_formula_uses_a_strict_cutoff():
+    # At c=0.25, the distances after steps 1 and 2 are exactly 0.5 and 0.25.
+    p0 = [1, 0, 0, 0]
+    assert four_room_expected_steps(0.25, p0, epsilon=0.5, max_steps=1) is None
+    assert four_room_expected_steps(0.25, p0, epsilon=0.5, max_steps=2) == 2

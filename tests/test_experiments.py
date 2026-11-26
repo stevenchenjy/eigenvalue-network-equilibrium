@@ -69,6 +69,29 @@ def test_cli_exports_crossing_trace_and_valid_hashes(tmp_path):
     assert len(list((output_root / "figures/test-cli").glob("*.png"))) == 2
 
 
+def test_default_cli_runs_the_two_paper_comparisons(tmp_path):
+    command = [sys.executable, str(WRAPPER), "--run-id", "paper", "--output-root", str(tmp_path)]
+    process = subprocess.run(command, cwd=tmp_path, text=True, capture_output=True, timeout=45)
+    assert process.returncode == 0, process.stderr
+    assert {path.name for path in (tmp_path / "data").iterdir()} == {
+        "paper-four-rooms", "paper-different-starts",
+    }
+
+    expected_times = {"four-rooms": [5, 8, 14, 31, 66, 170, 342], "different-starts": [31, 31, 1, 0]}
+    for experiment, expected in expected_times.items():
+        run_id = f"paper-{experiment}"
+        with (tmp_path / "data" / run_id / "summary.csv").open() as stream:
+            measured = [int(row["convergence_time"]) for row in csv.DictReader(stream)]
+        assert measured == expected
+        run_report = (tmp_path / "logs" / run_id / "run_report.md").read_text(encoding="utf-8")
+        assert "Four-room calculation check" in run_report
+        assert "Distance before | Distance at crossing" in run_report
+        if experiment == "different-starts":
+            assert "| fixed_c10:C | 0.1 | 0.001 | 1 | 1 |" in run_report
+            assert "| fixed_c10:D | 0.1 | 0.001 | 0 | 0 |" in run_report
+    assert process.stdout.count("Run report:") == 2
+
+
 def test_identical_design_repeats_tables_and_refuses_overwrite(tmp_path):
     path = write_config(tmp_path)
     output = tmp_path / "output"

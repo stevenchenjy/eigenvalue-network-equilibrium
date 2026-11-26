@@ -23,10 +23,15 @@ from . import matrices
 from .convergence import simulate, validate_distribution
 from .diagnostics import diagnose_chain, validate_stochastic
 from .eigen_analysis import spectral_summary, stationary_distribution
+from .four_room_reference import four_room_expected_steps
 from .visualization import render_figures
 
 
 ROOT = Path(__file__).resolve().parents[2]
+PAPER_EXPERIMENTS = {
+    "four-rooms": "baseline",
+    "different-starts": "starting_distributions",
+}
 SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$")
 MODELS = {
     "four_room": matrices.four_room,
@@ -189,6 +194,7 @@ def calculate_cases(prepared):
     """Calculate all results without writing files; rejected chains are diagnosed."""
     rows, traces, details = [], {}, []
     for case in prepared:
+        # The spectral gap belongs to P. All starts for this matrix share it.
         matrix, diagnostic, spectrum = case["matrix"], case["diagnostic"], case["spectrum"]
         stationary = case["stationary"]
         details.append({
@@ -261,6 +267,52 @@ def _write_json(path, value):
     path.write_text(json.dumps(_jsonable(value), indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
 
 
+def _fresh_output_directories(output_root, run_id):
+    directories = [output_root / kind / run_id for kind in ("data", "figures", "logs")]
+    if any(path.exists() for path in directories):
+        raise FileExistsError(f"Run {run_id!r} already has output; choose a fresh --run-id")
+    return directories
+
+
+def _four_room_check_lines(rows, traces):
+    """Explain the comparison between the group formula and the simulation."""
+    cases = [
+        row for row in rows
+        if row["model"] == "four_room" and row["metric"] == "l1"
+        and row["status"] != "diagnostic_nonergodic"
+    ]
+    if not cases:
+        return []
+
+    lines = [
+        "", "## Four-room calculation check", "",
+        "From step 1 onward, the two rooms in each group have equal probabilities.",
+        "Take the starting total in Group A, subtract 0.5 and take the absolute value.",
+        "Twice that difference times `abs(1 - 2*c)**t` gives the L1 distance at step `t`.",
+        "Step 0 uses the four starting probabilities directly.", "",
+        "The formula and the matrix simulation both look for the first distance below the cutoff.",
+        "This is a check for this model using the recorded inputs.",
+        "The displayed distances are rounded. Open `traces.csv` to see the full values.", "",
+        "| Case / start | c | Cutoff | Formula steps | Simulated steps | Distance before | Distance at crossing |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for row in cases:
+        case_start = f"{row['case_id']}:{row['start_id']}"
+        c = row["parameters"]["c"]
+        expected = four_room_expected_steps(c, row["p0"], row["epsilon"], row["max_steps"])
+        actual = row["convergence_time"]
+        distances = traces[case_start]["distances"]
+        before = f"{distances[actual - 1]:.8g}" if actual else "—"
+        crossing = f"{distances[actual]:.8g}" if actual is not None else "—"
+        formula_label = expected if expected is not None else "Not reached"
+        simulation_label = actual if actual is not None else "Not reached"
+        lines.append(
+            f"| {case_start} | {c:g} | {row['epsilon']:g} | {formula_label} | {simulation_label} "
+            f"| {before} | {crossing} |"
+        )
+    return lines
+
+
 def run_experiment(config_path, run_id=None, output_root=None, include_optional=False, command=None):
     """Run a validated small design and export data, figures and provenance."""
     config_path = Path(config_path).resolve()
@@ -270,9 +322,7 @@ def run_experiment(config_path, run_id=None, output_root=None, include_optional=
     now = datetime.now(timezone.utc)
     run_id = _identifier(run_id or f"{config['experiment']}-{now.strftime('%Y%m%dT%H%M%S%fZ')}", "run id")
     output_root = Path(output_root).resolve() if output_root else ROOT / "outputs"
-    data_dir, figure_dir, log_dir = [output_root / kind / run_id for kind in ("data", "figures", "logs")]
-    if any(path.exists() for path in (data_dir, figure_dir, log_dir)):
-        raise FileExistsError(f"Run {run_id!r} already has output; choose a fresh --run-id")
+    data_dir, figure_dir, log_dir = _fresh_output_directories(output_root, run_id)
     rows, traces, details = calculate_cases(prepared)
     tolerance = config.get("gap_match_tolerance", 0.01)
     pairs = find_gap_matches(rows, tolerance) if config["experiment"] == "network_structures" else []
@@ -315,6 +365,8 @@ def run_experiment(config_path, run_id=None, output_root=None, include_optional=
         "| Case | Start | Metric | ε | Gap | Status | First t < ε |", "|---|---|---|---|---|---|---|",
     ]
     report.extend(f"| {r['case_id']} | {r['start_id']} | {r['metric']} | {r['epsilon']:g} | {r['gap']:.8g} | {r['status']} | {r['convergence_time'] if r['convergence_time'] is not None else '—'} |" for r in rows)
+    if config["experiment"] in PAPER_EXPERIMENTS.values():
+        report.extend(_four_room_check_lines(rows, traces))
     if config["experiment"] == "network_structures":
         report.extend(["", "## Similar-gap candidate search", "", f"Absolute gap tolerance: {tolerance:g}. Pairs must share matrix size, actual starting vector, start label, metric and ε."])
         report.append(f"Found {len(pairs)} candidate pairs; {sum(p['different_times'] for p in pairs)} have different measured times. See `gap_matches.json`. This search is descriptive and does not isolate every structural difference." if pairs else "No suitable matched pairs were found in this configured grid.")
@@ -354,27 +406,55 @@ def run_experiment(config_path, run_id=None, output_root=None, include_optional=
     return {"run_id": run_id, "rows": rows, "traces": traces, "pairs": pairs, "provenance": provenance, "data_dir": data_dir, "figure_dir": figure_dir, "log_dir": log_dir}
 
 
-def main(argv=None, command=None):
-    parser = argparse.ArgumentParser(description="Run an AI-assisted exploratory Markov-chain experiment (not approved for submission).")
-    parser.add_argument("--config", required=True, type=Path)
-    parser.add_argument("--run-id", help="Fresh output name; existing run folders are never overwritten")
-    parser.add_argument("--output-root", type=Path, help="Default: repository outputs directory")
-    parser.add_argument("--include-optional", action="store_true", help="Include separately listed optional extension cases")
-    args = parser.parse_args(argv)
-    if command is None:
-        command = [sys.executable, "-m", "network_models.experiments", *(sys.argv[1:] if argv is None else argv)]
-    try:
-        result = run_experiment(args.config, args.run_id, args.output_root, args.include_optional, command=command)
-    except (ValueError, TypeError, OSError, KeyError, ArithmeticError) as error:
-        parser.exit(2, f"Experiment not completed: {error}\n")
+def _print_run(result):
     print(f"Exploratory run: {result['run_id']}")
     print("Not approved for assessed use. No manuscript content was generated.")
     print("case_id,start_id,gap,status,convergence_time")
     for row in result["rows"]:
         print(f"{row['case_id']},{row['start_id']},{row['gap']:.8g},{row['status']},{row['convergence_time']}")
+    print(f"Run report: {result['log_dir'] / 'run_report.md'}")
     print(f"Data: {result['data_dir']}\nFigures: {result['figure_dir']}\nProvenance: {result['log_dir'] / 'provenance.json'}")
     if result["provenance"]["experiment"] == "network_structures":
         print(f"Similar-gap candidates: {len(result['pairs'])} (explicit tolerance in gap_matches.json)")
+
+
+def main(argv=None, command=None):
+    parser = argparse.ArgumentParser(
+        description="Run the two four-room experiments from the paper. Choose one experiment or pass a custom config."
+    )
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--experiment", choices=PAPER_EXPERIMENTS, help="Run just this paper experiment")
+    selection.add_argument("--config", type=Path, help="Run the cases listed in a JSON file")
+    parser.add_argument("--run-id", help="Fresh output name. Both experiments add their names to a shared prefix.")
+    parser.add_argument("--output-root", type=Path, help="Default: repository outputs directory")
+    parser.add_argument("--include-optional", action="store_true", help="With --config, include its optional cases")
+    args = parser.parse_args(argv)
+    if args.include_optional and args.config is None:
+        parser.error("--include-optional requires --config")
+    if command is None:
+        command = [sys.executable, "-m", "network_models.experiments", *(sys.argv[1:] if argv is None else argv)]
+
+    if args.config is not None:
+        runs = [(args.config, args.run_id)]
+    else:
+        selected = [args.experiment] if args.experiment else list(PAPER_EXPERIMENTS)
+        runs = []
+        for name in selected:
+            config_path = ROOT / "experiments" / PAPER_EXPERIMENTS[name] / "config.json"
+            run_id = f"{args.run_id}-{name}" if args.run_id and len(selected) > 1 else args.run_id
+            runs.append((config_path, run_id))
+
+    try:
+        output_root = args.output_root or ROOT / "outputs"
+        # Check both names before running either experiment with a shared prefix.
+        if len(runs) > 1 and args.run_id:
+            for _, run_id in runs:
+                _fresh_output_directories(output_root, _identifier(run_id, "run id"))
+        for config_path, run_id in runs:
+            result = run_experiment(config_path, run_id, output_root, args.include_optional, command=command)
+            _print_run(result)
+    except (ValueError, TypeError, OSError, KeyError, ArithmeticError) as error:
+        parser.exit(2, f"Experiment not completed: {error}\n")
     return 0
 
 

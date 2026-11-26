@@ -10,9 +10,15 @@ from .diagnostics import integer_parameter, real_array, real_scalar, validate_st
 
 
 def four_room(c):
-    """Exact four-room model; endpoints c=0 and c=1 are diagnostic cases."""
+    """Build P in Room 1–4 order, with two rooms in each group."""
     c = real_scalar(c, "c", 0, 1)
-    return two_cluster(n_per_group=2, c=c)
+    # Choose a group first, then divide its probability between its two rooms.
+    same_group_room = (1 - c) / 2
+    other_group_room = c / 2
+    group_a_row = [same_group_room, same_group_room, other_group_room, other_group_room]
+    group_b_row = [other_group_room, other_group_room, same_group_room, same_group_room]
+    # A row is the current room and a column is the next room.
+    return validate_stochastic([group_a_row, group_a_row, group_b_row, group_b_row])
 
 
 def two_cluster(n_per_group=3, c=.1):

@@ -25,5 +25,5 @@ jobs:
         run: python -m pip install -r requirements-lock.txt
       - name: Run validation suite
         run: python -m pytest -q
-      - name: Exercise baseline CLI
-        run: python run_experiment.py --config experiments/baseline/config.json --run-id ci-baseline
+      - name: Run both paper experiments
+        run: python run_experiment.py --run-id ci-paper

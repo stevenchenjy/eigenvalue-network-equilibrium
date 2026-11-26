@@ -52,40 +52,49 @@ class SimulationResult:
 
 
 def simulate(matrix, p0, epsilon=.001, max_steps=100000, metric="l1"):
+    """Record p(t) and its distance from equilibrium through the stopping step."""
     matrix = validate_stochastic(matrix)
-    p0 = validate_distribution(p0,len(matrix))
+    p0 = validate_distribution(p0, len(matrix))
     epsilon = real_scalar(epsilon, "epsilon", 0)
     if epsilon == 0:
         raise ValueError("epsilon must be strictly positive")
     max_steps = integer_parameter(max_steps, "max_steps", 0)
-    if metric not in ("l1","tv"):
+    if metric not in ("l1", "tv"):
         raise ValueError("metric must be 'l1' or 'tv'")
     diagnostics = diagnose_chain(matrix)
     if not diagnostics.ergodic:
         raise ValueError(f"main simulation requires an ergodic chain (irreducible={diagnostics.irreducible}, period={diagnostics.period}); inspect diagnostics separately")
     pi = stationary_distribution(matrix)
-    factor = 1. if metric == "l1" else .5
-    distributions = [p0]
-    distances = [factor*float(np.abs(p0-pi).sum())]
-    convergence_time = 0 if distances[0] < epsilon else None
-    for step in range(1,max_steps+1):
-        if convergence_time is not None:
-            break
-        current = distributions[-1]@matrix
+    distance_scale = 1.0 if metric == "l1" else 0.5
+    current = p0
+    distributions = [current]
+    # L1 adds the size of the probability differences room by room. TV is half L1.
+    distances = [distance_scale * float(np.abs(current - pi).sum())]
+    step = 0
+    # Check t=0 before multiplying, and keep going if the distance equals epsilon.
+    while distances[-1] >= epsilon and step < max_steps:
+        current = current @ matrix  # p(t + 1) = p(t)P. The @ operator multiplies matrices and vectors.
         if not np.all(np.isfinite(current)):
             raise ArithmeticError("nonfinite probability encountered during propagation")
         # Do not renormalize each update: retain the actual p(t)P trajectory.
         # Diagnose excessive mass drift rather than presenting a false result.
-        if abs(current.sum()-1) > 1e-8 or np.min(current) < 0:
+        if abs(current.sum() - 1) > 1e-8 or np.min(current) < 0:
             raise ArithmeticError("probability conservation failed during propagation")
+        step += 1
         distributions.append(current)
-        distances.append(factor*float(np.abs(current-pi).sum()))
-        if distances[-1] < epsilon:
-            convergence_time = step
-    return SimulationResult(np.array(distributions), np.array(distances),pi,
-                            convergence_time,
-                            "converged" if convergence_time is not None else "iteration_limit",
-                            len(distances)-1,metric,epsilon)
+        distances.append(distance_scale * float(np.abs(current - pi).sum()))
+
+    converged = distances[-1] < epsilon
+    return SimulationResult(
+        distributions=np.array(distributions),
+        distances=np.array(distances),
+        stationary=pi,
+        convergence_time=step if converged else None,
+        status="converged" if converged else "iteration_limit",
+        iterations=step,
+        metric=metric,
+        epsilon=epsilon,
+    )
 
 
 def measure_convergence_time(matrix, p0, **kwargs):

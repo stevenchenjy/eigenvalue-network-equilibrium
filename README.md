@@ -1,18 +1,12 @@
 # Eigenvalues and Network Equilibrium
 
-Exploratory Python tools for asking how spectral gap, network structure and starting distribution relate to convergence in small Markov chains. Uses NumPy, Matplotlib and pytest, with deterministic probability propagation.
+This Python project runs two comparisons with the same four-room model. One changes the probability of moving between groups. The other changes where the probability starts. Both count the steps to get close to equilibrium.
 
-**AI-assisted exploratory software. Instructor approval for assessed use has not been recorded.** Read [ACADEMIC_INTEGRITY.md](ACADEMIC_INTEGRITY.md) before proposing calculations or figures for graded work. This repository contains computational tools and experiment designs. The separately maintained manuscript and learning notes are outside this repository.
+**AI-assisted exploratory software. Instructor approval for assessed use has not been recorded.** See [academic integrity and software provenance](ACADEMIC_INTEGRITY.md).
 
-## Four-room model
+## Run both experiments
 
-![One step from Room 1. Each room in Group A has probability (1 − c) / 2. Each room in Group B has probability c / 2.](docs/four-room-model.svg)
-
-The diagram shows the first row of the [four-room transition matrix](src/network_models/matrices.py) used in the baseline and starting distribution experiments.
-
-## Run locally
-
-Python 3.13 is the tested environment. Clone the repository and run:
+Install Python 3.13 and Git. On macOS or Linux, run these commands in a terminal.
 
 ```sh
 git clone https://github.com/stevenchenjy/eigenvalue-network-equilibrium.git
@@ -20,57 +14,61 @@ cd eigenvalue-network-equilibrium
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-lock.txt
-python -m pytest -q
-python run_experiment.py --config experiments/baseline/config.json
+python run_experiment.py
 ```
 
-On Windows, activate the environment with `.venv\Scripts\Activate.ps1` in PowerShell. The launcher loads the current `src/` directly; no editable installation is required. requirements-lock.txt pins the initial tested dependencies. requirements.txt defines compatible ranges for environments requiring different versions; test any such environment and retain its version record. Source syntax requires Python 3.10+, while the lock may require a newer interpreter.
+On Windows, clone the repository and enter the folder as above. In PowerShell, use these commands.
 
-## Exploratory experiments
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
+.\.venv\Scripts\python.exe run_experiment.py
+```
 
-| Configuration | Controlled question | Default cases |
-|---|---|---:|
-| [Baseline](experiments/baseline/README.md) | Change cross-group probability in the four-room model | 7 |
-| [Starting distributions](experiments/starting_distributions/README.md) | Change the initial distribution with a fixed matrix | 4 |
-| [Network structures](experiments/network_structures/README.md) | Compare small reversible models with shared distance, threshold and node count | 13 matrices × 4 starts |
-| [Spectral-gap limits](experiments/spectral_gap_limits/README.md) | Change the threshold under fixed matrix/start controls | 6 |
+The terminal shows each spectral gap, the number of steps, and where to open the run report. Use `--run-id paper` to give the two runs the names `paper-four-rooms` and `paper-different-starts`. Choose a fresh name when you run again.
+
+| Experiment | What changes | What stays fixed |
+|---|---|---|
+| [Four rooms](experiments/baseline/README.md) | The crossing probability `c`, tested at seven values | All probability starts in Room 1 |
+| [Different starts](experiments/starting_distributions/README.md) | The starting probabilities, tested with four vectors | `c = 0.10`, the matrix, and its spectral gap |
+
+To run just one comparison, use one of these commands.
 
 ```sh
-python run_experiment.py --config experiments/starting_distributions/config.json
-python run_experiment.py --config experiments/network_structures/config.json
-python run_experiment.py --config experiments/spectral_gap_limits/config.json
-python run_experiment.py --help
+python run_experiment.py --experiment four-rooms
+python run_experiment.py --experiment different-starts
 ```
 
-Use `--run-id NAME` for a named run; existing IDs are refused. `--output-root PATH` selects an output location. Optional c>0.5/periodic-endpoint checks and a directed-ring model are separately configured and enabled with `--include-optional` on the relevant configuration. Their extra assumptions should be studied before interpretation.
+## Follow the calculations
 
-## Conventions
+![One step from Room 1. Each room in Group A gets (1 − c) / 2. Each room in Group B gets c / 2.](docs/four-room-model.svg)
 
-- P is row-stochastic: P[i,j] is the probability of next node j given current node i. Distributions are row vectors; `p_next = p @ P`.
-- The stationary distribution is a left eigenvector satisfying `pi @ P = pi`. Its existence does not imply convergence from every start.
-- Main simulations require finite, irreducible, aperiodic chains. Nonergodic inputs receive explicit diagnoses; hitting an iteration limit never invents a convergence time.
-- SLEM is the largest remaining eigenvalue modulus after removing exactly one eigenvalue near 1. The absolute spectral gap is `1 - SLEM`, including negative and complex eigenvalues.
-- Default convergence time is the first t≥0 with L1 distance **strictly less than 0.001**. The initial state is checked at t=0. This is a specified-start first-passage time, not a formal worst-case mixing time.
-- TV distance is available as half L1. Consistent comparisons must use consistent metrics and thresholds.
+1. **Build the movement matrix.** A row gives the current room and a column gives the next room. When `c = 0.10`, the first row is `[0.45, 0.45, 0.05, 0.05]`. See [`four_room`](src/network_models/matrices.py).
+2. **Find equilibrium and the gap.** Equilibrium stays the same after multiplying by the matrix, so `pi @ P = pi`. To find the gap, set aside one eigenvalue equal to 1, take the largest magnitude of the rest, and subtract it from 1. See [`stationary_distribution` and `spectral_summary`](src/network_models/eigen_analysis.py).
+3. **Move the probability one step at a time.** Start with `p0`, and use `current @ matrix` to get the next distribution. Starting in Room 1 with `c = 0.10` gives `[0.45, 0.45, 0.05, 0.05]` after one step and `[0.41, 0.41, 0.09, 0.09]` after two. See [`simulate`](src/network_models/convergence.py).
+4. **Count steps.** The L1 distance adds the absolute differences from equilibrium across the four rooms. Stop at the first distance **below 0.001**, checking the start at step 0. For the Room 1 example, step 30 is still above the cutoff and step 31 passes. A case that reaches its step limit with no crossing has no recorded convergence time.
 
-See [numerical conventions](docs/numerical_conventions.md) for tolerances, structural support, conditioning checks, and the labeled display floor used on logarithmic plots. Spectral gap is not asserted to give an exact finite-time formula for arbitrary networks.
+## Read the results
 
-## Source and outputs
+| Open this file | What it shows |
+|---|---|
+| `outputs/logs/<run-id>/run_report.md` | Steps from the simulation and from the [four-room formula](src/network_models/four_room_reference.py), with the simulated distances just before and at the cutoff |
+| `outputs/data/<run-id>/summary.csv` | One row per case and start, including the spectrum, gap, stopping step, and status |
+| `outputs/data/<run-id>/traces.csv` | The distribution and distance at each recorded step, including step 0 |
+| `outputs/data/<run-id>/case_details.json` | The actual matrices, inputs, and checks |
+| `outputs/figures/<run-id>/` | PNG graphs of the comparisons and selected distance curves |
+| `outputs/logs/<run-id>/provenance.json` | The configuration, command, software versions, and file fingerprints |
 
-```text
-src/network_models/   Models, diagnostics, spectra, propagation, experiments, plots
-tests/                Analytical reference checks, edge cases, CLI/export checks
-experiments/          JSON configurations and construction/control descriptions
-docs/                 Numerical conventions, software origin, approval checklist
-outputs/              Generated local data, figures and run receipts (Git-ignored)
+For a new run, write down what you expect before changing an input and running it. For example, choose two starts and decide whether you expect different stopping steps with the same `c`. Use the saved matrices and distances to explain what happened. The formula in the run report is a check for the four-room model. The step count also depends on where probability starts and on the cutoff.
+
+## Change inputs or check the code
+
+Copy an experiment's `config.json` to a new file. Change `parameters.c` or a `starts[].vector` entry while keeping the other input fixed. The four entries of the starting vector must add to 1. Run the new file with `python run_experiment.py --config my-test.json`. Use `python run_experiment.py --help` for more options.
+
+```sh
+python -m pytest -q
 ```
 
-Each run writes summary/trajectory CSVs and complete input metadata under `outputs/data/<run-id>/`, labeled PNGs under `outputs/figures/<run-id>/`, and its actual command/configuration, runtime versions, source hashes and artifact hashes under `outputs/logs/<run-id>/`. Keep the complete run folders together for independent checking. Run metadata contains local paths, so inspect and redact it deliberately before any separate sharing.
+[GitHub Actions](https://github.com/stevenchenjy/eigenvalue-network-equilibrium/actions) runs the tests and both paper comparisons on Python 3.13. [Numerical conventions](docs/numerical_conventions.md) explain extra checks, other distance metrics, and how the plots display very small distances. The repository also has separate configurations for [network structures](experiments/network_structures/README.md) and [cutoff comparisons](experiments/spectral_gap_limits/README.md).
 
-The reproducibility target is identical numerical trajectories/tables for identical inputs on the same recorded environment. Run IDs/timestamps differ, and cross-platform floating-point or font differences remain possible. Generated data and figures are excluded from this repository by default.
-
-## Verification and provenance
-
-The initial computational implementation has 103 automated validation cases covering known four-room reference values, strict thresholds, stationary starts, negative/complex spectra, invalid or nonergodic matrices, numerical conditioning, repeatability and exported evidence. Run the suite locally to verify your checkout. [GitHub Actions](https://github.com/stevenchenjy/eigenvalue-network-equilibrium/actions) runs tests and a baseline smoke run on Python 3.13.
-
-[Software origin](docs/software_origin.json) records hashes of the initial extraction inputs and AI assistance. The Git commit identifies each published code version. The original research workspace retains its historical prototypes and run receipts; ongoing software development belongs in this standalone coding repository. Instructor permission, student-independent mathematical checks, and independently authored conclusions remain separate requirements.
+[Software origin](docs/software_origin.json) records the initial inputs and AI assistance. Each Git commit identifies a version of the code. Results and run records are stored locally. Runtime records include local paths, so review them before sharing.

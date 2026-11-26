@@ -16,10 +16,10 @@ Question: how do cross-group probability, SLEM, spectral gap and first-passage c
 From the project root, after installing the dependencies:
 
 ```sh
-python run_experiment.py --config experiments/baseline/config.json --run-id baseline-study
+python run_experiment.py --experiment four-rooms --run-id baseline-study
 ```
 
-Use a new run ID each time. Read `outputs/logs/<run-id>/run_report.md` and `provenance.json` for actual execution status; the existence of this design is not evidence of a completed experiment. Graphs use selected c values for legibility, while the CSV files include every configured case.
+Use a new run ID each time. Open `outputs/logs/<run-id>/run_report.md` to compare the formula and simulation and see the distances around the cutoff. The CSV files include every configured case. The distance graph shows selected values of c for legibility.
 
 Trace plots use a labeled display floor of one tenth of the smallest selected epsilon. Values below it are shown at the floor with downward triangles; the markers are display bounds, not the actual distances. Starts below threshold at t=0 remain legend-only. Raw values are unchanged in traces.csv.
 

@@ -14,7 +14,7 @@ Question: how much can measured convergence vary while the same transition matri
 - Follow-up questions: which starts contain the between-group imbalance? How could eigenvectors explain this? Which changes would isolate a different mode?
 
 ```sh
-python run_experiment.py --config experiments/starting_distributions/config.json --run-id starts-study
+python run_experiment.py --experiment different-starts --run-id starts-study
 ```
 
 The actual run receipt is `outputs/logs/<run-id>/run_report.md`; do not mark the experiment complete from this design alone. Stationary starts remain in the table at t=0 and appear only in the trace legend. Other distances below the logarithmic display floor (one tenth of the smallest selected epsilon) are shown at the floor with downward triangles. This includes exact zeros and tiny numerical residuals; the markers do not indicate equality with the floor. The numeric floor is printed on the figure, and all raw values remain unchanged in traces.csv.

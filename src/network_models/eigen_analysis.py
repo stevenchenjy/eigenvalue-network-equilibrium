@@ -38,16 +38,22 @@ def spectral_summary(matrix, eigen_atol=1e-8):
     """
     eigen_atol = real_scalar(eigen_atol, "eigen_atol", 0)
     values = sorted_eigenvalues(matrix)
-    index = int(np.argmin(np.abs(values-1)))
-    if abs(values[index]-1) > eigen_atol:
+    # Eigenvalue 1 represents equilibrium. Skip one copy before measuring the gap.
+    distance_from_one = np.abs(values - 1)
+    stationary_index = int(np.argmin(distance_from_one))
+    if distance_from_one[stationary_index] > eigen_atol:
         raise ArithmeticError("could not identify stationary eigenvalue 1 within tolerance")
-    remaining = np.delete(values, index)
-    slem = float(np.max(np.abs(remaining))) if len(remaining) else 0.
-    if slem > 1+eigen_atol:
+    remaining = np.delete(values, stationary_index)
+    slem = float(np.max(np.abs(remaining))) if len(remaining) else 0.0
+    if slem > 1 + eigen_atol:
         raise ArithmeticError("calculated SLEM exceeds 1 beyond tolerance")
-    slem = min(slem,1.)  # Only repair an above-1 eigensolver roundoff error.
-    return SpectralSummary(values, slem, 1-slem,
-                           int(np.count_nonzero(np.abs(values-1) <= eigen_atol)))
+    slem = min(slem, 1.0)  # Only repair an above-1 eigensolver roundoff error.
+    return SpectralSummary(
+        eigenvalues=values,
+        slem=slem,
+        gap=1 - slem,
+        unit_eigenvalue_count=int(np.count_nonzero(distance_from_one <= eigen_atol)),
+    )
 
 
 def stationary_distribution(matrix, atol=1e-10):
@@ -64,9 +70,11 @@ def stationary_distribution(matrix, atol=1e-10):
     if not diagnose_chain(matrix).irreducible:
         raise ValueError("stationary solver requires an irreducible chain; reducible stationary distributions are not selected automatically")
     n = len(matrix)
-    system = np.vstack((matrix.T-np.eye(n),np.ones(n)))
-    target = np.concatenate((np.zeros(n),[1.]))
-    pi,_,rank,singular_values = np.linalg.lstsq(system,target,rcond=None)
+    # Write pi @ P = pi as a column-vector system for the solver.
+    # The bottom row adds the equation that the probabilities must sum to 1.
+    system = np.vstack((matrix.T - np.eye(n), np.ones(n)))
+    target = np.concatenate((np.zeros(n), [1.0]))
+    pi, _, rank, singular_values = np.linalg.lstsq(system, target, rcond=None)
     if rank < n:
         raise ArithmeticError("stationary system is numerically rank deficient; inspect conditioning")
     condition = float(singular_values[0]/singular_values[-1])
