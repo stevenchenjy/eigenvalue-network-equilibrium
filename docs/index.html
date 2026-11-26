@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Four rooms | Experiment graphs</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #18232b; background: white; font: 1rem/1.55 system-ui, sans-serif; }
+    main { max-width: 53rem; margin: auto; padding: 2.6rem 1.2rem 3rem; }
+    h1, h2 { font-family: Georgia, serif; line-height: 1.12; }
+    h1 { font-size: clamp(2.45rem, 7vw, 4.25rem); letter-spacing: -.04em; margin: 0 0 .65rem; }
+    h2 { font-size: clamp(1.5rem, 4.5vw, 2.15rem); margin: 0; }
+    p { margin: .55rem 0 1rem; }
+    header p { max-width: 40rem; color: #42535d; }
+    a { color: #154c72; text-underline-offset: .16em; }
+    nav { display: flex; flex-wrap: wrap; gap: .6rem 1.3rem; }
+    section, footer { border-top: 1px solid #d9e3e8; padding-top: 1.4rem; margin-top: 2.1rem; }
+    .controls { display: flex; gap: .8rem 1.2rem; flex-wrap: wrap; align-items: end; margin: 1rem 0; }
+    .controls label { display: grid; gap: .3rem; font-weight: 600; }
+    input[type="range"] { width: min(15rem, 73vw); accent-color: #1a587c; }
+    select, button { font: inherit; color: inherit; background: #f2f6f8; border: 1px solid #8ba0ae; border-radius: .3rem; padding: .35rem .65rem; }
+    button, select { cursor: pointer; }
+    :focus-visible { outline: 3px solid #b45416; outline-offset: 3px; }
+    figure { margin: .7rem 0 1rem; }
+    svg { display: block; width: 100%; height: auto; }
+    figcaption, .help { color: #42535d; font-size: .91rem; }
+    .axis { stroke: #344957; }
+    .grid { stroke: #dfe7ea; }
+    .plot-text { fill: #253946; font: 17px system-ui, sans-serif; }
+    .axis-label { font-weight: 650; }
+    .legend { display: flex; flex-wrap: wrap; gap: .35rem 1.15rem; margin: .15rem 0 .6rem; padding: 0; list-style: none; font-size: .95rem; }
+    .key { display: inline-block; width: 1.35rem; border-top: .19rem solid var(--line); margin-right: .3rem; vertical-align: .2em; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th, td { padding: .38rem .45rem; text-align: left; border-bottom: 1px solid #e2e9ec; }
+    th { background: #f2f6f8; }
+    td:last-child, th:last-child { text-align: right; }
+    footer p { color: #42535d; }
+    @media (max-width: 36rem) {
+      main { padding-top: 1.6rem; }
+      td, th { padding: .33rem .28rem; font-size: .88rem; }
+    }
+  </style>
+  <script src="graphs.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Four rooms</h1>
+    <p>How long does it take for the probabilities to get close to an even split? Move between two groups of rooms and count the first step with L1 distance below 0.001.</p>
+    <nav aria-label="On this page">
+      <a href="#four-rooms">Change the crossing chance</a>
+      <a href="#different-starts">Change the starting rooms</a>
+      <a href="https://github.com/stevenchenjy/eigenvalue-network-equilibrium">Python code</a>
+    </nav>
+  </header>
+
+  <noscript><p>Turn on JavaScript to rerun the experiments. The paper’s <a href="figures/gap-vs-time.png">first graph</a> and <a href="figures/different-starts.png">second graph</a> also open as images.</p></noscript>
+
+  <section id="four-rooms">
+    <h2>1. Change the crossing chance</h2>
+    <p>Start in Room 1 each time. Raise or lower the chance <i>c</i> of moving to the other group.</p>
+    <figure>
+      <svg id="gap-graph" role="img" aria-label="Spectral gap plotted against the first step below the cutoff" viewBox="0 0 650 290"></svg>
+      <figcaption>Seven runs from the paper. <a href="figures/gap-vs-time.png">Open the paper figure</a></figcaption>
+    </figure>
+    <table>
+      <thead><tr><th scope="col">Crossing chance</th><th scope="col">Spectral gap</th><th scope="col">Steps</th></tr></thead>
+      <tbody id="gap-rows"></tbody>
+    </table>
+  </section>
+
+  <section id="different-starts">
+    <h2>2. Change the starting rooms</h2>
+    <p>Use the same crossing chance for all four starts. The paper uses 0.10.</p>
+    <div class="controls">
+      <label for="chance">
+        Crossing chance <output id="chance-value" for="chance">0.10</output>
+        <input id="chance" type="range" min="0.01" max="0.49" step="0.01" value="0.10">
+      </label>
+      <label for="start-view">
+        Show on graph
+        <select id="start-view">
+          <option value="all">All starts</option>
+          <option value="A">Start A</option>
+          <option value="B">Start B</option>
+          <option value="C">Start C</option>
+          <option value="D">Start D</option>
+        </select>
+      </label>
+      <button id="reset" type="button">Use paper settings</button>
+    </div>
+    <p class="help" id="start-summary" aria-live="polite"></p>
+    <figure>
+      <svg id="start-graph" role="img" aria-label="Distance to equilibrium at each step for the selected starting distributions" viewBox="0 0 650 290"></svg>
+      <ul class="legend" id="start-legend" aria-label="Graph legend"></ul>
+      <figcaption>A and B overlap. The dotted line marks 0.001, close to the bottom of the graph. <a href="figures/different-starts.png">Open the paper figure</a></figcaption>
+    </figure>
+    <table>
+      <thead><tr><th scope="col">Start</th><th scope="col">Room probabilities</th><th scope="col">Steps</th></tr></thead>
+      <tbody id="start-rows"></tbody>
+    </table>
+  </section>
+
+  <footer id="data">
+    <button id="download" type="button">Download paper data (CSV)</button>
+    <p>Every recorded step for the seven crossing chances and four starting distributions in the paper.</p>
+  </footer>
+</main>
+</body>
+</html>
