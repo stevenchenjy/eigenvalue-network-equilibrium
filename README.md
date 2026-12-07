@@ -21,4 +21,4 @@ On Windows, use `py -3.13 -m venv .venv` and activate it with `.venv\Scripts\Act
 
 The terminal prints where to find the run report, graphs, and CSVs in `outputs/`. For the extra starting distributions, use `python run_experiment.py --experiment different-starts`. Running the command with no options runs both sets. Use `--help` for the full options.
 
-[AI assistance and origin](ACADEMIC_INTEGRITY.md)
+AI helped write and check the code and graphs. Check with the instructor before using generated results in assessed work. [Software record](docs/software_origin.json)
