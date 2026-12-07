@@ -420,10 +420,10 @@ def _print_run(result):
 
 def main(argv=None, command=None):
     parser = argparse.ArgumentParser(
-        description="Run the two four-room experiments from the paper. Choose one experiment or pass a custom config."
+        description="Run the paper’s seven crossing chances, explore different starts, or pass a custom config. By default both four-room sets run."
     )
     selection = parser.add_mutually_exclusive_group()
-    selection.add_argument("--experiment", choices=PAPER_EXPERIMENTS, help="Run just this paper experiment")
+    selection.add_argument("--experiment", choices=PAPER_EXPERIMENTS, help="Run one set of four-room cases")
     selection.add_argument("--config", type=Path, help="Run the cases listed in a JSON file")
     parser.add_argument("--run-id", help="Fresh output name. Both experiments add their names to a shared prefix.")
     parser.add_argument("--output-root", type=Path, help="Default: repository outputs directory")
