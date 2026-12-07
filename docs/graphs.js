@@ -120,20 +120,35 @@ function showPage() {
   get("paper-rows").innerHTML = tableRows.map(row =>
     `<tr>${row.map(value => `<td>${value}</td>`).join("")}</tr>`
   ).join("");
-  drawGraph(get("magnitude-graph"), {
-    xTicks: [0.2, 0.4, 0.6, 0.8, 1],
-    yTicks: [0, 100, 200, 300, 350],
-    xMin: 0.15, xMax: 1.035, yMin: -10, yMax: 385,
-    xLabel: "Eigenvalue magnitude |λ|", yLabel: "Steps",
-    series: [
-      { points: paper.map(run => [run.magnitude, run.predicted]), color: colors.A, mark: true, scatter: true, ring: true },
-      { points: paper.map(run => [run.magnitude, run.steps]), color: colors.A, mark: true, scatter: true, numbers: true },
-    ],
-  });
+
+  function showComparison() {
+    const gap = get("comparison-axis").value === "gap";
+    const horizontal = run => gap ? 1 - run.magnitude : run.magnitude;
+    const xLabel = gap ? "Spectral gap" : "Eigenvalue magnitude |λ|";
+    const graph = get("magnitude-graph");
+    graph.setAttribute("aria-label", `Predicted and simulated convergence steps versus ${xLabel.toLowerCase()}`);
+    drawGraph(graph, {
+      xTicks: gap ? [0, 0.2, 0.4, 0.6, 0.8] : [0.2, 0.4, 0.6, 0.8, 1],
+      yTicks: [0, 100, 200, 300, 350],
+      xMin: gap ? -0.035 : 0.15, xMax: gap ? 0.85 : 1.035, yMin: -10, yMax: 385,
+      xLabel, yLabel: "Steps",
+      series: [
+        { points: paper.map(run => [horizontal(run), run.predicted]), color: colors.A, mark: true, scatter: true, ring: true },
+        { points: paper.map(run => [horizontal(run), run.steps]), color: colors.A, mark: true, scatter: true, numbers: true },
+      ],
+    });
+  }
+
+  get("comparison-axis").addEventListener("change", showComparison);
+  showComparison();
+
   const example = paper.find(run => run.c === exampleChance);
+  get("first-move-rows").innerHTML = example.trace.slice(0, 3).map(({ step, p, distance }) =>
+    `<tr><td>${step}</td><td>[${p.map(value => value.toFixed(2)).join(", ")}]</td><td>${distance.toFixed(2)}</td></tr>`
+  ).join("");
   const before = example.trace.at(-2);
   const after = example.trace.at(-1);
-  get("cutoff-example").textContent = `At c = ${exampleChance.toFixed(2)}, step ${before.step} is above 0.001 (${before.distance.toFixed(8)}). Step ${after.step} is the first below it (${after.distance.toFixed(8)}).`;
+  get("cutoff-details").textContent = `At c = ${exampleChance.toFixed(2)}, step ${before.step} is above 0.001 (${before.distance.toFixed(8)}). Step ${after.step} is the first below it (${after.distance.toFixed(8)}).`;
 
   function showStarts() {
     const c = Number(get("chance").value);

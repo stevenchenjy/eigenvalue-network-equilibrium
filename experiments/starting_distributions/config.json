@@ -4,7 +4,7 @@
   "epsilon": 0.001,
   "max_steps": 100000,
   "experiment": "starting_distributions",
-  "description": "Hold P fixed at c=.1 while changing only the starting distribution.",
+  "description": "Section 6 examples. Keep c = 0.10 and change the starting distribution.",
   "cases": [
     {
       "id": "fixed_c10",

@@ -58,8 +58,9 @@
     <h1>Four rooms</h1>
     <p>How does the magnitude of an eigenvalue determine the convergence time of a four-room Markov chain?</p>
     <nav aria-label="On this page">
-      <a href="#four-rooms">Seven crossing chances</a>
-      <a href="#different-starts">Explore other starts</a>
+      <a href="#four-rooms">§4 Four-room experiment</a>
+      <a href="#cutoff-example">§5 Stopping step</a>
+      <a href="#different-starts">§6 Different starts</a>
       <a href="#data">Download data</a>
       <a href="https://github.com/stevenchenjy/eigenvalue-network-equilibrium">Python code</a>
     </nav>
@@ -68,26 +69,45 @@
   <noscript><p>Turn on JavaScript for the tables, downloads, and controls. The <a href="figures/eigenvalue-vs-time.png">paper’s prediction graph</a>, <a href="figures/step-31-cutoff.png">cutoff close-up</a>, and <a href="figures/different-starts.png">different-start example</a> are available as images.</p></noscript>
 
   <section id="four-rooms">
-    <h2>1. Seven crossing chances</h2>
+    <h2>Four-room experiment</h2>
     <p>Every run starts in Room 1. Only the crossing chance <i>c</i> changes. From step 1 on, the distance from equilibrium is the eigenvalue magnitude |λ| raised to the step number. The prediction is the first step with distance below 0.001.</p>
+    <div class="controls">
+      <label for="comparison-axis">
+        Horizontal axis
+        <select id="comparison-axis">
+          <option value="gap">Spectral gap</option>
+          <option value="magnitude">Eigenvalue magnitude |λ|</option>
+        </select>
+      </label>
+    </div>
     <figure>
-      <svg id="magnitude-graph" role="img" aria-label="Predicted and simulated convergence time in steps versus eigenvalue magnitude. The two marks coincide for all seven runs." viewBox="0 0 650 290"></svg>
+      <svg id="magnitude-graph" role="img" viewBox="0 0 650 290"></svg>
       <ul class="legend" aria-label="Graph legend">
         <li><span class="point-key" aria-hidden="true"></span>Predicted</li>
         <li><span class="point-key filled" aria-hidden="true"></span>Simulated</li>
       </ul>
       <figcaption>The simulated dot sits inside the predicted ring for each run. <a href="figures/eigenvalue-vs-time.png">Open Figure 4 from the paper</a></figcaption>
     </figure>
-    <table class="paper-table" aria-label="Seven crossing chances and their convergence times in steps">
+    <table class="paper-table">
+      <caption>Table 1. Seven crossing chances</caption>
       <thead><tr><th scope="col">Chance <i>c</i></th><th scope="col">Magnitude |λ|</th><th scope="col">Simulated steps</th><th scope="col">Predicted steps</th><th scope="col">Error (steps)</th></tr></thead>
       <tbody id="paper-rows"></tbody>
     </table>
-    <p class="help" id="cutoff-example"></p>
-    <p class="help"><a href="figures/step-31-cutoff.png">Open Figure 5, a close-up of the cutoff</a></p>
+    <h3 id="first-moves">First two moves at <i>c</i> = 0.10</h3>
+    <table aria-labelledby="first-moves">
+      <thead><tr><th scope="col">Step</th><th scope="col">Room probabilities</th><th scope="col">L1 distance</th></tr></thead>
+      <tbody id="first-move-rows"></tbody>
+    </table>
+  </section>
+
+  <section id="cutoff-example">
+    <h2>Stopping step</h2>
+    <p id="cutoff-details"></p>
+    <p><a href="figures/step-31-cutoff.png">Open Figure 5, a close-up of the cutoff</a></p>
   </section>
 
   <section id="different-starts">
-    <h2>2. Explore other starts</h2>
+    <h2>Different starts</h2>
     <p>These examples use the same crossing chance for all four starts. The slider starts at 0.10. The selector changes which curves appear on the graph.</p>
     <div class="controls">
       <label for="chance">

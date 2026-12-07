@@ -69,7 +69,7 @@ def test_cli_exports_crossing_trace_and_valid_hashes(tmp_path):
     assert len(list((output_root / "figures/test-cli").glob("*.png"))) == 2
 
 
-def test_default_cli_runs_the_two_paper_comparisons(tmp_path):
+def test_default_cli_runs_the_paper_and_different_start_examples(tmp_path):
     command = [sys.executable, str(WRAPPER), "--run-id", "paper", "--output-root", str(tmp_path)]
     process = subprocess.run(command, cwd=tmp_path, text=True, capture_output=True, timeout=45)
     assert process.returncode == 0, process.stderr
@@ -165,7 +165,7 @@ def test_optional_periodic_case_is_diagnosed_without_false_time(tmp_path):
 def test_every_shipped_configuration_validates():
     project = Path(__file__).resolve().parents[1]
     paths = sorted((project / "experiments").glob("*/config.json"))
-    assert len(paths) == 4
+    assert {path.parent.name for path in paths} == {"baseline", "starting_distributions"}
     for path in paths:
         config = json.loads(path.read_text())
         assert prepare_config(config)

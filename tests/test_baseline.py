@@ -1,10 +1,21 @@
 import numpy as np
 import pytest
 
-from network_models.convergence import simulate
-from network_models.eigen_analysis import stationary_distribution
+from network_models.convergence import l1_distance, simulate
+from network_models.eigen_analysis import spectral_summary, stationary_distribution
 from network_models.four_room_reference import four_room_expected_steps
 from network_models.matrices import four_room
+
+
+def test_paper_two_room_background_example():
+    matrix = np.array([[0.8, 0.2], [0.3, 0.7]])
+    result = simulate(matrix, [1, 0], max_steps=2)
+    np.testing.assert_allclose(result.distributions, [[1, 0], [0.8, 0.2], [0.7, 0.3]])
+    np.testing.assert_allclose(result.stationary, [0.6, 0.4])
+    np.testing.assert_allclose(result.distances, [0.8, 0.4, 0.2])
+    assert spectral_summary(matrix).slem == pytest.approx(0.5)
+    for first_room, distance in [(0.6100, 0.0200), (0.6010, 0.0020), (0.6004, 0.0008)]:
+        assert l1_distance([first_room, 1 - first_room], result.stationary) == pytest.approx(distance)
 
 
 def test_known_first_two_updates():
@@ -26,9 +37,18 @@ def test_stationary_reference():
     np.testing.assert_allclose(pi @ matrix, pi, atol=1e-12)
 
 
-@pytest.mark.parametrize("c,expected",[(.4,5),(.1,31),(.01,342)])
-def test_prompt_software_reference_times(c,expected):
-    assert simulate(four_room(c),[1,0,0,0]).convergence_time == expected
+@pytest.mark.parametrize("c,magnitude,steps", [
+    (0.40, 0.20, 5), (0.30, 0.40, 8), (0.20, 0.60, 14), (0.10, 0.80, 31),
+    (0.05, 0.90, 66), (0.02, 0.96, 170), (0.01, 0.98, 342),
+])
+def test_paper_table_one(c, magnitude, steps):
+    matrix = four_room(c)
+    start = [1, 0, 0, 0]
+    result = simulate(matrix, start)
+    assert spectral_summary(matrix).slem == pytest.approx(magnitude)
+    assert four_room_expected_steps(c, start, 0.001, 100000) == steps
+    assert result.convergence_time == steps
+    assert result.distances[-2] >= 0.001 > result.distances[-1]
 
 
 def test_four_room_formula_uses_a_strict_cutoff():
