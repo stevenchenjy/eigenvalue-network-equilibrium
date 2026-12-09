@@ -7,6 +7,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import FormatStrFormatter, MaxNLocator
 import numpy as np
 
 
@@ -30,6 +31,53 @@ def _save(fig, path, note=None):
     fig.savefig(path, dpi=160, bbox_inches="tight", pad_inches=0.15,
                 metadata={"Software": "network_models exploratory workflow"})
     plt.close(fig)
+    return path
+
+
+def _save_magnitude_plot(rows, path, note=None):
+    """Render the convergence scatterplot in the same style as Figure 4."""
+    magnitudes = [row["slem"] for row in rows]
+    times = [row["convergence_time"] for row in rows]
+    # Use Figure 4's bounds for the paper runs and expand for custom cases.
+    x_min = min(0.146, min(magnitudes, default=1.0) - 0.05)
+    y_max = max(385, max(times, default=0) * 1.1)
+    x_ticks = [tick for tick in (0, 0.2, 0.4, 0.6, 0.8, 1) if tick >= x_min]
+
+    with plt.rc_context({"font.family": "DejaVu Sans", "font.size": 12}):
+        fig = plt.figure(figsize=(8, 4.4), dpi=180, facecolor="white")
+        ax = fig.add_axes([0.1335, 0.18, 0.8215, 0.75])
+        ax.set(
+            xlabel="Eigenvalue magnitude |λ|",
+            ylabel="Convergence time (steps)",
+            xlim=(x_min, 1.027),
+            ylim=(-y_max / 38.5, y_max),
+            xticks=x_ticks,
+        )
+        ax.xaxis.set_major_formatter(FormatStrFormatter("%.1f"))
+        if y_max == 385:
+            ax.set_yticks(range(0, 351, 50))
+        else:
+            ax.yaxis.set_major_locator(MaxNLocator(nbins=8, integer=True))
+        ax.xaxis.label.set_fontsize(13.5)
+        ax.yaxis.label.set_fontsize(13.5)
+        ax.set_axisbelow(True)
+        ax.grid(color="#dce4eb", linewidth=0.8)
+        for side in ("left", "bottom"):
+            ax.spines[side].set_color("#7d8d98")
+            ax.spines[side].set_linewidth(1.05)
+        for side in ("right", "top"):
+            ax.spines[side].set_visible(False)
+        ax.tick_params(pad=5, length=4.5, width=1, color="#7d8d98")
+        ax.scatter(magnitudes, times, s=68, color="#205779", linewidths=0)
+        for magnitude, steps in zip(magnitudes, times):
+            ax.annotate(
+                str(steps), (magnitude, steps), xytext=(0, 9), textcoords="offset points",
+                ha="center", va="bottom", color="#1a3040", fontsize=12,
+            )
+        if note:
+            ax.set_title(note, loc="left", fontsize=8, color="0.35")
+        fig.savefig(path, dpi=180, metadata={"Software": "network_models exploratory workflow"})
+        plt.close(fig)
     return path
 
 
@@ -58,16 +106,15 @@ def render_figures(rows, traces, output_dir, experiment, metric, selected_trace_
 
     if experiment == "baseline":
         ordered = sorted(valid, key=lambda r: r["parameters"]["c"])
+        paths.append(_save_magnitude_plot(ordered, output_dir / "magnitude_vs_convergence.png", omitted_note))
         for xkey, ykey, name, xlabel, ylabel in [
-            ("slem", "convergence_time", "magnitude_vs_convergence", "Eigenvalue magnitude |λ|", "Convergence time (steps)"),
             ("c", "gap", "c_vs_gap", "Cross-group probability c", "Spectral gap (1 − SLEM)"),
             ("c", "convergence_time", "c_vs_convergence", "Cross-group probability c", "First iteration below threshold"),
             ("gap", "convergence_time", "gap_vs_convergence", "Spectral gap (1 − SLEM)", "First iteration below threshold"),
         ]:
             fig, ax = plt.subplots(figsize=(7, 4.5))
             x = [r["parameters"]["c"] if xkey == "c" else r[xkey] for r in ordered]
-            marker_style = "o" if xkey == "slem" else "o-"
-            ax.plot(x, [r[ykey] for r in ordered], marker_style, color="#25678c")
+            ax.plot(x, [r[ykey] for r in ordered], "o-", color="#25678c")
             ax.set(xlabel=xlabel, ylabel=ylabel, title=f"Four-room parameter sweep\n{condition}; p₀=[1, 0, 0, 0]")
             ax.grid(alpha=0.2)
             paths.append(_save(fig, output_dir / f"{name}.png", omitted_note))

@@ -11,6 +11,7 @@ import sys
 import uuid
 
 import numpy as np
+from PIL import Image
 import pytest
 
 from network_models.experiments import find_gap_matches, prepare_config, run_experiment
@@ -92,7 +93,11 @@ def test_default_cli_runs_the_paper_and_different_start_examples(tmp_path):
             assert "| fixed_c10:D | 0.1 | 0.8 | 0.001 | 0 | — |" in run_report
         else:
             assert "| c10:A | 0.1 | 0.8 | 0.001 | 31 | 0.00123794 | 0.000990352" in run_report
-            assert (tmp_path / "figures" / run_id / "magnitude_vs_convergence.png").is_file()
+            plot = tmp_path / "figures" / run_id / "magnitude_vs_convergence.png"
+            with Image.open(plot) as image:
+                assert image.size == (1440, 792)
+                footer = image.crop((0, image.height - 36, image.width, image.height)).convert("RGB")
+                assert footer.getextrema() == ((255, 255), (255, 255), (255, 255))
     assert process.stdout.count("Run report:") == 2
 
 
