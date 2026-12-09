@@ -13,6 +13,7 @@ def four_room(c):
     """Build P in Room 1–4 order, with two rooms in each group."""
     c = real_scalar(c, "c", 0, 1)
     # Choose a group first, then divide its probability between its two rooms.
+    # At c = 0.10, those per-room probabilities are 0.45 and 0.05.
     same_group_room = (1 - c) / 2
     other_group_room = c / 2
     group_a_row = [same_group_room, same_group_room, other_group_room, other_group_room]

@@ -64,26 +64,30 @@ def simulate(matrix, p0, epsilon=.001, max_steps=100000, metric="l1"):
     diagnostics = diagnose_chain(matrix)
     if not diagnostics.ergodic:
         raise ValueError(f"main simulation requires an ergodic chain (irreducible={diagnostics.irreducible}, period={diagnostics.period}); inspect diagnostics separately")
+    # For the four-room cases, equilibrium gives 0.25 to each room.
     pi = stationary_distribution(matrix)
-    distance_scale = 1.0 if metric == "l1" else 0.5
-    current = p0
+    distance_scale = 1.0 if metric == "l1" else 0.5  # The paper uses L1.
+    current = p0  # At step 0, the paper starts with [1, 0, 0, 0].
     distributions = [current]
-    # L1 adds the size of the probability differences room by room. TV is half L1.
+    # Record the step-0 distance. L1 adds one absolute difference per room.
     distances = [distance_scale * float(np.abs(current - pi).sum())]
     step = 0
-    # Check t=0 before multiplying, and keep going if the distance equals epsilon.
+    # distances[-1] is the latest distance. At exactly epsilon, the cutoff has yet to be met.
     while distances[-1] >= epsilon and step < max_steps:
-        current = current @ matrix  # p(t + 1) = p(t)P. The @ operator multiplies matrices and vectors.
+        # Multiplying the current row by P gives the next row of probabilities.
+        current = current @ matrix
         if not np.all(np.isfinite(current)):
             raise ArithmeticError("nonfinite probability encountered during propagation")
         # Do not renormalize each update: retain the actual p(t)P trajectory.
         # Diagnose excessive mass drift rather than presenting a false result.
         if abs(current.sum() - 1) > 1e-8 or np.min(current) < 0:
             raise ArithmeticError("probability conservation failed during propagation")
+        # Count the completed move and save the new row and distance for the CSV.
         step += 1
         distributions.append(current)
         distances.append(distance_scale * float(np.abs(current - pi).sum()))
 
+    # A run may end at the step limit. Only a distance below epsilon gives a time.
     converged = distances[-1] < epsilon
     return SimulationResult(
         distributions=np.array(distributions),

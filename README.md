@@ -1,5 +1,7 @@
 # Four-room Markov chain
 
+How does the magnitude of an eigenvalue determine the convergence time of a four-room Markov chain?
+
 [Open the graphs and data](https://stevenchenjy.github.io/eigenvalue-network-equilibrium/)
 
 ## Find it by paper section
@@ -8,7 +10,7 @@
 | --- | --- |
 | 1. Introduction | [Seven crossing chances and Table 2](https://stevenchenjy.github.io/eigenvalue-network-equilibrium/#four-rooms) |
 | 2. Background | [Two-room example check](tests/test_baseline.py), [row-vector updates and L1 distance](src/network_models/convergence.py), [equilibrium and eigenvalues](src/network_models/eigen_analysis.py) |
-| 3. Process | [Seven-run settings](experiments/baseline/config.json), [trajectory CSV](https://stevenchenjy.github.io/eigenvalue-network-equilibrium/#data) |
+| 3. Process | [Seven-run settings](experiments/baseline/config.json), [annotated update loop](src/network_models/convergence.py#L67-L96), [trajectory CSV](https://stevenchenjy.github.io/eigenvalue-network-equilibrium/#data) |
 | 4. Experiment with four rooms | [Transition matrix](src/network_models/matrices.py), [first two moves](https://stevenchenjy.github.io/eigenvalue-network-equilibrium/#first-moves), [Table 2 and interactive graph](https://stevenchenjy.github.io/eigenvalue-network-equilibrium/#four-rooms), [Figure 4](docs/figures/eigenvalue-vs-time.png) |
 | 5. What the results mean | [Distance and stopping-step calculation](src/network_models/four_room_reference.py), [Figure 5 and steps 30–31](https://stevenchenjy.github.io/eigenvalue-network-equilibrium/#cutoff-example) |
 | 6. Limitations | [Different starting distributions](https://stevenchenjy.github.io/eigenvalue-network-equilibrium/#different-starts) |
