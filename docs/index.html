@@ -16,11 +16,7 @@
     a { color: #154c72; text-underline-offset: .16em; }
     nav { display: flex; flex-wrap: wrap; gap: .6rem 1.3rem; }
     section, footer { border-top: 1px solid #d9e3e8; padding-top: 1.4rem; margin-top: 2.1rem; }
-    .controls { display: flex; gap: .8rem 1.2rem; flex-wrap: wrap; align-items: end; margin: 1rem 0; }
-    .controls label { display: grid; gap: .3rem; font-weight: 600; }
-    input[type="range"] { width: min(15rem, 73vw); accent-color: #1a587c; }
-    select, button { font: inherit; color: inherit; background: #f2f6f8; border: 1px solid #8ba0ae; border-radius: .3rem; padding: .35rem .65rem; }
-    button, select { cursor: pointer; }
+    button { font: inherit; color: inherit; background: #f2f6f8; border: 1px solid #8ba0ae; border-radius: .3rem; padding: .35rem .65rem; cursor: pointer; }
     :focus-visible { outline: 3px solid #b45416; outline-offset: 3px; }
     figure { margin: .7rem 0 1rem; }
     svg { display: block; width: 100%; height: auto; }
@@ -29,8 +25,6 @@
     .grid { stroke: #dfe7ea; }
     .plot-text { fill: #253946; font: 17px system-ui, sans-serif; }
     .axis-label { font-weight: 650; }
-    .legend { display: flex; flex-wrap: wrap; gap: .35rem 1.15rem; margin: .15rem 0 .6rem; padding: 0; list-style: none; font-size: .95rem; }
-    .key { display: inline-block; width: 1.35rem; border-top: .19rem solid var(--line); margin-right: .3rem; vertical-align: .2em; }
     table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
     th, td { padding: .38rem .45rem; text-align: left; border-bottom: 1px solid #e2e9ec; }
     th { background: #f2f6f8; }
@@ -58,32 +52,22 @@
     <nav aria-label="On this page">
       <a href="#four-rooms">§4 Four-room experiment</a>
       <a href="#cutoff-example">§5 Stopping step</a>
-      <a href="#different-starts">§6 Different starts</a>
       <a href="#data">Download data</a>
       <a href="https://github.com/stevenchenjy/eigenvalue-network-equilibrium">Python code</a>
     </nav>
   </header>
 
-  <noscript><p>Turn on JavaScript for the tables, downloads, and controls. The <a href="figures/eigenvalue-vs-time.png">paper’s convergence-time graph</a>, <a href="figures/step-31-cutoff.png">cutoff close-up</a>, and <a href="figures/different-starts.png">different-start example</a> are available as images.</p></noscript>
+  <noscript><p>Turn on JavaScript for the tables and downloads. You can also <a href="figures/eigenvalue-vs-time.png">open the convergence-time graph from the paper</a>.</p></noscript>
 
   <section id="four-rooms">
     <h2>Four-room experiment</h2>
     <p>Every run starts in Room 1. Only the crossing chance <i>c</i> changes. From step 1 on, the distance from equilibrium is the eigenvalue magnitude |λ| raised to the step number. The convergence time is the first step when the distance falls below 0.001.</p>
-    <div class="controls">
-      <label for="comparison-axis">
-        Horizontal axis
-        <select id="comparison-axis">
-          <option value="magnitude">Eigenvalue magnitude |λ|</option>
-          <option value="gap">Spectral gap</option>
-        </select>
-      </label>
-    </div>
     <figure>
-      <svg id="magnitude-graph" role="img" viewBox="0 0 650 290"></svg>
+      <svg id="magnitude-graph" role="img" aria-label="Convergence time in steps versus eigenvalue magnitude |λ|" viewBox="0 0 650 290"></svg>
       <figcaption>Each dot shows the convergence time for one of the seven runs. <a href="figures/eigenvalue-vs-time.png">Open Figure 4 from the paper</a></figcaption>
     </figure>
     <table class="paper-table">
-      <caption>Table 2. Seven crossing chances</caption>
+      <caption>Table 1. Seven crossing chances</caption>
       <thead><tr><th scope="col">Crossing chance <i>c</i></th><th scope="col">Eigenvalue magnitude |λ|</th><th scope="col">Convergence time (steps)</th></tr></thead>
       <tbody id="paper-rows"></tbody>
     </table>
@@ -97,39 +81,6 @@
   <section id="cutoff-example">
     <h2>Stopping step</h2>
     <p id="cutoff-details"></p>
-    <p><a href="figures/step-31-cutoff.png">Open Figure 5, a close-up of the cutoff</a></p>
-  </section>
-
-  <section id="different-starts">
-    <h2>Different starts</h2>
-    <p>These examples use the same crossing chance for all four starts. The slider starts at 0.10. The selector changes which curves appear on the graph.</p>
-    <div class="controls">
-      <label for="chance">
-        Crossing chance <output id="chance-value" for="chance">0.10</output>
-        <input id="chance" type="range" min="0.01" max="0.49" step="0.01" value="0.10">
-      </label>
-      <label for="start-view">
-        Show on graph
-        <select id="start-view">
-          <option value="all">All starts</option>
-          <option value="A">Start A</option>
-          <option value="B">Start B</option>
-          <option value="C">Start C</option>
-          <option value="D">Start D</option>
-        </select>
-      </label>
-      <button id="reset" type="button">Reset example</button>
-    </div>
-    <p class="help" id="start-summary" aria-live="polite"></p>
-    <figure>
-      <svg id="start-graph" role="img" aria-label="Distance to equilibrium at each step for the selected starting distributions" viewBox="0 0 650 290"></svg>
-      <ul class="legend" id="start-legend" aria-label="Graph legend"></ul>
-      <figcaption>A and B overlap. The dotted line marks 0.001, close to the bottom of the graph. <a href="figures/different-starts.png">Open the different-start example</a></figcaption>
-    </figure>
-    <table>
-      <thead><tr><th scope="col">Start</th><th scope="col">Room probabilities</th><th scope="col">Steps</th></tr></thead>
-      <tbody id="start-rows"></tbody>
-    </table>
   </section>
 
   <footer id="data">
@@ -138,7 +89,7 @@
       <button id="download-summary" type="button">Download seven-run summary (CSV)</button>
       <button id="download" type="button">Download all trajectories (CSV)</button>
     </div>
-    <p>The summary has one row per paper run. The trajectories have one row per recorded step: <code>crossing</code> for the seven paper runs and <code>start</code> for the four extra examples at <i>c</i> = 0.10. Both downloads use these fixed settings.</p>
+    <p>The summary has one row per run. The trajectory CSV records the four room probabilities and L1 distance at each step, including step 0, for all seven runs.</p>
     <p class="help">AI helped write and check the code and graphs. <a href="software_origin.json">Software record</a></p>
   </footer>
 </main>
