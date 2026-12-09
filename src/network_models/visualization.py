@@ -59,13 +59,15 @@ def render_figures(rows, traces, output_dir, experiment, metric, selected_trace_
     if experiment == "baseline":
         ordered = sorted(valid, key=lambda r: r["parameters"]["c"])
         for xkey, ykey, name, xlabel, ylabel in [
+            ("slem", "convergence_time", "magnitude_vs_convergence", "Eigenvalue magnitude |λ|", "Convergence time (steps)"),
             ("c", "gap", "c_vs_gap", "Cross-group probability c", "Spectral gap (1 − SLEM)"),
             ("c", "convergence_time", "c_vs_convergence", "Cross-group probability c", "First iteration below threshold"),
             ("gap", "convergence_time", "gap_vs_convergence", "Spectral gap (1 − SLEM)", "First iteration below threshold"),
         ]:
             fig, ax = plt.subplots(figsize=(7, 4.5))
             x = [r["parameters"]["c"] if xkey == "c" else r[xkey] for r in ordered]
-            ax.plot(x, [r[ykey] for r in ordered], "o-", color="#25678c")
+            marker_style = "o" if xkey == "slem" else "o-"
+            ax.plot(x, [r[ykey] for r in ordered], marker_style, color="#25678c")
             ax.set(xlabel=xlabel, ylabel=ylabel, title=f"Four-room parameter sweep\n{condition}; p₀=[1, 0, 0, 0]")
             ax.grid(alpha=0.2)
             paths.append(_save(fig, output_dir / f"{name}.png", omitted_note))

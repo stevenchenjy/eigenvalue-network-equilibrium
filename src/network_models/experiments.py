@@ -23,7 +23,6 @@ from . import matrices
 from .convergence import simulate, validate_distribution
 from .diagnostics import diagnose_chain, validate_stochastic
 from .eigen_analysis import spectral_summary, stationary_distribution
-from .four_room_reference import four_room_expected_steps
 from .visualization import render_figures
 
 
@@ -274,8 +273,8 @@ def _fresh_output_directories(output_root, run_id):
     return directories
 
 
-def _four_room_check_lines(rows, traces):
-    """Explain the comparison between the group formula and the simulation."""
+def _four_room_cutoff_lines(rows, traces):
+    """Show the distance on either side of the four-room stopping step."""
     cases = [
         row for row in rows
         if row["model"] == "four_room" and row["metric"] == "l1"
@@ -285,29 +284,26 @@ def _four_room_check_lines(rows, traces):
         return []
 
     lines = [
-        "", "## Four-room calculation check", "",
+        "", "## Four-room convergence near the cutoff", "",
         "From step 1 onward, the two rooms in each group have equal probabilities.",
         "Take the starting total in Group A, subtract 0.5 and take the absolute value.",
         "Twice that difference times `abs(1 - 2*c)**t` gives the L1 distance at step `t`.",
         "Step 0 uses the four starting probabilities directly.", "",
-        "The formula and the matrix simulation both look for the first distance below the cutoff.",
-        "This is a check for this model using the recorded inputs.",
+        "Convergence time is the first step when the distance falls below the cutoff.",
         "The displayed distances are rounded. Open `traces.csv` to see the full values.", "",
-        "| Case / start | c | Cutoff | Formula steps | Simulated steps | Distance before | Distance at crossing |",
+        "| Case / start | c | Eigenvalue magnitude | Cutoff | Convergence time (steps) | Distance before | Distance at crossing |",
         "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for row in cases:
         case_start = f"{row['case_id']}:{row['start_id']}"
         c = row["parameters"]["c"]
-        expected = four_room_expected_steps(c, row["p0"], row["epsilon"], row["max_steps"])
-        actual = row["convergence_time"]
+        time = row["convergence_time"]
         distances = traces[case_start]["distances"]
-        before = f"{distances[actual - 1]:.8g}" if actual else "—"
-        crossing = f"{distances[actual]:.8g}" if actual is not None else "—"
-        formula_label = expected if expected is not None else "Not reached"
-        simulation_label = actual if actual is not None else "Not reached"
+        before = f"{distances[time - 1]:.8g}" if time else "—"
+        crossing = f"{distances[time]:.8g}" if time is not None else "—"
+        time_label = time if time is not None else "Not reached"
         lines.append(
-            f"| {case_start} | {c:g} | {row['epsilon']:g} | {formula_label} | {simulation_label} "
+            f"| {case_start} | {c:g} | {row['slem']:.8g} | {row['epsilon']:g} | {time_label} "
             f"| {before} | {crossing} |"
         )
     return lines
@@ -366,7 +362,7 @@ def run_experiment(config_path, run_id=None, output_root=None, include_optional=
     ]
     report.extend(f"| {r['case_id']} | {r['start_id']} | {r['metric']} | {r['epsilon']:g} | {r['gap']:.8g} | {r['status']} | {r['convergence_time'] if r['convergence_time'] is not None else '—'} |" for r in rows)
     if config["experiment"] in PAPER_EXPERIMENTS.values():
-        report.extend(_four_room_check_lines(rows, traces))
+        report.extend(_four_room_cutoff_lines(rows, traces))
     if config["experiment"] == "network_structures":
         report.extend(["", "## Similar-gap candidate search", "", f"Absolute gap tolerance: {tolerance:g}. Pairs must share matrix size, actual starting vector, start label, metric and ε."])
         report.append(f"Found {len(pairs)} candidate pairs; {sum(p['different_times'] for p in pairs)} have different measured times. See `gap_matches.json`. This search is descriptive and does not isolate every structural difference." if pairs else "No suitable matched pairs were found in this configured grid.")

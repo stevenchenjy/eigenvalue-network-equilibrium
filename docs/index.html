@@ -36,8 +36,6 @@
     th { background: #f2f6f8; }
     td:last-child, th:last-child { text-align: right; }
     .paper-table th { vertical-align: bottom; }
-    .point-key { display: inline-block; width: .68rem; height: .68rem; margin-right: .4rem; border: 2px solid #175477; border-radius: 50%; }
-    .point-key.filled { background: #175477; }
     .downloads { display: flex; flex-wrap: wrap; gap: .45rem .8rem; }
     footer p { color: #42535d; }
     @media (max-width: 36rem) {
@@ -66,11 +64,11 @@
     </nav>
   </header>
 
-  <noscript><p>Turn on JavaScript for the tables, downloads, and controls. The <a href="figures/eigenvalue-vs-time.png">paper’s prediction graph</a>, <a href="figures/step-31-cutoff.png">cutoff close-up</a>, and <a href="figures/different-starts.png">different-start example</a> are available as images.</p></noscript>
+  <noscript><p>Turn on JavaScript for the tables, downloads, and controls. The <a href="figures/eigenvalue-vs-time.png">paper’s convergence-time graph</a>, <a href="figures/step-31-cutoff.png">cutoff close-up</a>, and <a href="figures/different-starts.png">different-start example</a> are available as images.</p></noscript>
 
   <section id="four-rooms">
     <h2>Four-room experiment</h2>
-    <p>Every run starts in Room 1. Only the crossing chance <i>c</i> changes. From step 1 on, the distance from equilibrium is the eigenvalue magnitude |λ| raised to the step number. The prediction is the first step with distance below 0.001.</p>
+    <p>Every run starts in Room 1. Only the crossing chance <i>c</i> changes. From step 1 on, the distance from equilibrium is the eigenvalue magnitude |λ| raised to the step number. The convergence time is the first step when the distance falls below 0.001.</p>
     <div class="controls">
       <label for="comparison-axis">
         Horizontal axis
@@ -82,15 +80,11 @@
     </div>
     <figure>
       <svg id="magnitude-graph" role="img" viewBox="0 0 650 290"></svg>
-      <ul class="legend" aria-label="Graph legend">
-        <li><span class="point-key" aria-hidden="true"></span>Predicted</li>
-        <li><span class="point-key filled" aria-hidden="true"></span>Simulated</li>
-      </ul>
-      <figcaption>The simulated dot sits inside the predicted ring for each run. <a href="figures/eigenvalue-vs-time.png">Open Figure 4 from the paper</a></figcaption>
+      <figcaption>Each dot shows the convergence time for one of the seven runs. <a href="figures/eigenvalue-vs-time.png">Open Figure 4 from the paper</a></figcaption>
     </figure>
     <table class="paper-table">
       <caption>Table 1. Seven crossing chances</caption>
-      <thead><tr><th scope="col">Chance <i>c</i></th><th scope="col">Magnitude |λ|</th><th scope="col">Simulated steps</th><th scope="col">Predicted steps</th><th scope="col">Error (steps)</th></tr></thead>
+      <thead><tr><th scope="col">Crossing chance <i>c</i></th><th scope="col">Eigenvalue magnitude |λ|</th><th scope="col">Convergence time (steps)</th></tr></thead>
       <tbody id="paper-rows"></tbody>
     </table>
     <h3 id="first-moves">First two moves at <i>c</i> = 0.10</h3>

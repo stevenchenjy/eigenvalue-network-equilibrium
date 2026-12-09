@@ -1,7 +1,7 @@
 const cutoff = 0.001;
 const stepLimit = 100000;
 const exampleChance = 0.10;
-const summaryHeaders = ["crossing_chance", "eigenvalue_magnitude", "simulated_steps", "predicted_steps", "prediction_error_steps"];
+const summaryHeaders = ["crossing_chance", "eigenvalue_magnitude", "convergence_time_steps"];
 const equilibrium = 0.25;
 const crossingChances = [0.40, 0.30, 0.20, 0.10, 0.05, 0.02, 0.01];
 const starts = {
@@ -35,23 +35,10 @@ function simulate(c, start) {
   throw new Error("The step limit was reached.");
 }
 
-// For the Room 1 start, D(t) = |λ|^t from step 1 on.
-function predictRoomOneSteps(magnitude) {
-  for (let step = 1; step <= stepLimit; step++) {
-    if (magnitude ** step < cutoff) return step;
-  }
-  throw new Error("The prediction reached the step limit.");
-}
-
 function paperRuns() {
-  return crossingChances.map(c => {
-    const run = simulate(c, starts.A);
-    const predicted = predictRoomOneSteps(run.magnitude);
-    return {
-      experiment: "crossing", c, label: "A", ...run, predicted,
-      error: Math.abs(run.steps - predicted),
-    };
-  });
+  return crossingChances.map(c => ({
+    experiment: "crossing", c, label: "A", ...simulate(c, starts.A),
+  }));
 }
 
 function startingRuns(c) {
@@ -61,7 +48,7 @@ function startingRuns(c) {
 }
 
 function summaryCells(run) {
-  return [run.c.toFixed(2), run.magnitude.toFixed(2), run.steps, run.predicted, run.error];
+  return [run.c.toFixed(2), run.magnitude.toFixed(2), run.steps];
 }
 
 function drawGraph(svg, {
@@ -84,16 +71,15 @@ function drawGraph(svg, {
   }
   drawing += line(left, top, left, bottom, "axis") + line(left, bottom, right, bottom, "axis");
   drawing += text((left + right) / 2, bottom + 52, xLabel, "axis-label");
-  drawing += `<g transform="translate(16 ${(top + bottom) / 2}) rotate(-90)">${text(0, 0, yLabel, "axis-label")}</g>`;
-  for (const { points, color, dash, mark, numbers, scatter, ring } of series) {
+  drawing += `<g transform="translate(22 ${(top + bottom) / 2}) rotate(-90)">${text(0, 0, yLabel, "axis-label")}</g>`;
+  for (const { points, color, dash, mark, numbers, scatter } of series) {
     const coords = points.map(([a, b]) => `${x(a)},${y(b)}`).join(" ");
     if (points.length > 1 && !scatter) {
       drawing += `<polyline points="${coords}" fill="none" stroke="${color}" stroke-width="2.6" stroke-dasharray="${dash || "none"}"/>`;
     }
     if (mark) {
       for (const [a, b] of points) {
-        const appearance = ring ? `r="7" fill="none" stroke="${color}" stroke-width="1.8"` : `r="4.5" fill="${color}"`;
-        drawing += `<circle cx="${x(a)}" cy="${y(b)}" ${appearance}><title>${Number(a.toFixed(6))}, ${b}</title></circle>`;
+        drawing += `<circle cx="${x(a)}" cy="${y(b)}" r="4.5" fill="${color}"><title>${Number(a.toFixed(6))}, ${b}</title></circle>`;
         if (numbers) drawing += text(x(a), y(b) - 12, b);
       }
     }
@@ -121,26 +107,24 @@ function showPage() {
     `<tr>${row.map(value => `<td>${value}</td>`).join("")}</tr>`
   ).join("");
 
-  function showComparison() {
+  function showConvergenceGraph() {
     const gap = get("comparison-axis").value === "gap";
     const horizontal = run => gap ? 1 - run.magnitude : run.magnitude;
+    const points = paper.map(run => [horizontal(run), run.steps]);
     const xLabel = gap ? "Spectral gap" : "Eigenvalue magnitude |λ|";
     const graph = get("magnitude-graph");
-    graph.setAttribute("aria-label", `Predicted and simulated convergence steps versus ${xLabel.toLowerCase()}`);
+    graph.setAttribute("aria-label", `Convergence time in steps versus ${xLabel.toLowerCase()}`);
     drawGraph(graph, {
       xTicks: gap ? [0, 0.2, 0.4, 0.6, 0.8] : [0.2, 0.4, 0.6, 0.8, 1],
       yTicks: [0, 100, 200, 300, 350],
       xMin: gap ? -0.035 : 0.15, xMax: gap ? 0.85 : 1.035, yMin: -10, yMax: 385,
-      xLabel, yLabel: "Steps",
-      series: [
-        { points: paper.map(run => [horizontal(run), run.predicted]), color: colors.A, mark: true, scatter: true, ring: true },
-        { points: paper.map(run => [horizontal(run), run.steps]), color: colors.A, mark: true, scatter: true, numbers: true },
-      ],
+      xLabel, yLabel: "Convergence time (steps)",
+      series: [{ points, color: colors.A, mark: true, scatter: true, numbers: true }],
     });
   }
 
-  get("comparison-axis").addEventListener("change", showComparison);
-  showComparison();
+  get("comparison-axis").addEventListener("change", showConvergenceGraph);
+  showConvergenceGraph();
 
   const example = paper.find(run => run.c === exampleChance);
   get("first-move-rows").innerHTML = example.trace.slice(0, 3).map(({ step, p, distance }) =>
