@@ -25,5 +25,5 @@ jobs:
         run: python -m pip install -r requirements-lock.txt
       - name: Run validation suite
         run: python -m pytest -q
-      - name: Run the four-room cases and extra starting distributions
+      - name: Run the seven four-room cases
         run: python run_experiment.py --run-id ci-paper

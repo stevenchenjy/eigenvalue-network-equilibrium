@@ -26,11 +26,11 @@ With Python 3.13, open a terminal in this folder.
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-lock.txt
-python run_experiment.py --experiment four-rooms
+python run_experiment.py
 ```
 
 On Windows, use `py -3.13 -m venv .venv` and activate it with `.venv\Scripts\Activate.ps1`.
 
-The terminal prints where to find the run report, plots, `summary.csv`, and `traces.csv` in `outputs/`. The report gives the convergence time and the distances around the cutoff. The four-room sweep includes `magnitude_vs_convergence.png`.
+The script runs the seven crossing chances in Table 1. The terminal prints where to find the run report, plots, `summary.csv`, and `traces.csv` in `outputs/`. The report gives the convergence time and the distances around the cutoff. The four-room sweep includes `magnitude_vs_convergence.png`.
 
 AI helped write and check the code and graphs. Check with the instructor before using generated results in assessed work. [Software record](docs/software_origin.json)

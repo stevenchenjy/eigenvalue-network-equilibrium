@@ -70,35 +70,40 @@ def test_cli_exports_crossing_trace_and_valid_hashes(tmp_path):
     assert len(list((output_root / "figures/test-cli").glob("*.png"))) == 2
 
 
-def test_default_cli_runs_the_paper_and_different_start_examples(tmp_path):
+def test_default_cli_runs_only_the_seven_paper_cases(tmp_path):
     command = [sys.executable, str(WRAPPER), "--run-id", "paper", "--output-root", str(tmp_path)]
     process = subprocess.run(command, cwd=tmp_path, text=True, capture_output=True, timeout=45)
     assert process.returncode == 0, process.stderr
-    assert {path.name for path in (tmp_path / "data").iterdir()} == {
-        "paper-four-rooms", "paper-different-starts",
-    }
+    assert {path.name for path in (tmp_path / "data").iterdir()} == {"paper"}
 
-    expected_times = {"four-rooms": [5, 8, 14, 31, 66, 170, 342], "different-starts": [31, 31, 1, 0]}
-    for experiment, expected in expected_times.items():
-        run_id = f"paper-{experiment}"
-        with (tmp_path / "data" / run_id / "summary.csv").open() as stream:
-            measured = [int(row["convergence_time"]) for row in csv.DictReader(stream)]
-        assert measured == expected
-        run_report = (tmp_path / "logs" / run_id / "run_report.md").read_text(encoding="utf-8")
-        assert "Four-room convergence near the cutoff" in run_report
-        assert "Eigenvalue magnitude | Cutoff | Convergence time (steps)" in run_report
-        assert "Distance before | Distance at crossing" in run_report
-        if experiment == "different-starts":
-            assert "| fixed_c10:C | 0.1 | 0.8 | 0.001 | 1 |" in run_report
-            assert "| fixed_c10:D | 0.1 | 0.8 | 0.001 | 0 | — |" in run_report
-        else:
-            assert "| c10:A | 0.1 | 0.8 | 0.001 | 31 | 0.00123794 | 0.000990352" in run_report
-            plot = tmp_path / "figures" / run_id / "magnitude_vs_convergence.png"
-            with Image.open(plot) as image:
-                assert image.size == (1440, 792)
-                footer = image.crop((0, image.height - 36, image.width, image.height)).convert("RGB")
-                assert footer.getextrema() == ((255, 255), (255, 255), (255, 255))
-    assert process.stdout.count("Run report:") == 2
+    with (tmp_path / "data/paper/summary.csv").open() as stream:
+        measured = [int(row["convergence_time"]) for row in csv.DictReader(stream)]
+    assert measured == [5, 8, 14, 31, 66, 170, 342]
+    run_report = (tmp_path / "logs/paper/run_report.md").read_text(encoding="utf-8")
+    assert "Four-room convergence near the cutoff" in run_report
+    assert "Eigenvalue magnitude | Cutoff | Convergence time (steps)" in run_report
+    assert "Distance before | Distance at crossing" in run_report
+    assert "| c10:A | 0.1 | 0.8 | 0.001 | 31 | 0.00123794 | 0.000990352" in run_report
+    with Image.open(tmp_path / "figures/paper/magnitude_vs_convergence.png") as image:
+        assert image.size == (1440, 792)
+        footer = image.crop((0, image.height - 36, image.width, image.height)).convert("RGB")
+        assert footer.getextrema() == ((255, 255), (255, 255), (255, 255))
+    assert process.stdout.count("Run report:") == 1
+
+
+def test_different_starts_remain_available_when_selected(tmp_path):
+    command = [sys.executable, str(WRAPPER), "--experiment", "different-starts",
+               "--run-id", "starts", "--output-root", str(tmp_path)]
+    process = subprocess.run(command, cwd=tmp_path, text=True, capture_output=True, timeout=45)
+    assert process.returncode == 0, process.stderr
+    assert {path.name for path in (tmp_path / "data").iterdir()} == {"starts"}
+
+    with (tmp_path / "data/starts/summary.csv").open() as stream:
+        measured = [int(row["convergence_time"]) for row in csv.DictReader(stream)]
+    assert measured == [31, 31, 1, 0]
+    run_report = (tmp_path / "logs/starts/run_report.md").read_text(encoding="utf-8")
+    assert "| fixed_c10:C | 0.1 | 0.8 | 0.001 | 1 |" in run_report
+    assert "| fixed_c10:D | 0.1 | 0.8 | 0.001 | 0 | — |" in run_report
 
 
 def test_identical_design_repeats_tables_and_refuses_overwrite(tmp_path):

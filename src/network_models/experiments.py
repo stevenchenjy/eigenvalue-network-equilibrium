@@ -416,12 +416,15 @@ def _print_run(result):
 
 def main(argv=None, command=None):
     parser = argparse.ArgumentParser(
-        description="Run the paper’s seven crossing chances, explore different starts, or pass a custom config. By default both four-room sets run."
+        description="Run the paper’s seven crossing chances by default."
     )
     selection = parser.add_mutually_exclusive_group()
-    selection.add_argument("--experiment", choices=PAPER_EXPERIMENTS, help="Run one set of four-room cases")
+    selection.add_argument(
+        "--experiment", choices=PAPER_EXPERIMENTS, default="four-rooms",
+        help="Choose an experiment (default: %(default)s)",
+    )
     selection.add_argument("--config", type=Path, help="Run the cases listed in a JSON file")
-    parser.add_argument("--run-id", help="Fresh output name. Both experiments add their names to a shared prefix.")
+    parser.add_argument("--run-id", help="Fresh output name")
     parser.add_argument("--output-root", type=Path, help="Default: repository outputs directory")
     parser.add_argument("--include-optional", action="store_true", help="With --config, include its optional cases")
     args = parser.parse_args(argv)
@@ -430,25 +433,14 @@ def main(argv=None, command=None):
     if command is None:
         command = [sys.executable, "-m", "network_models.experiments", *(sys.argv[1:] if argv is None else argv)]
 
-    if args.config is not None:
-        runs = [(args.config, args.run_id)]
-    else:
-        selected = [args.experiment] if args.experiment else list(PAPER_EXPERIMENTS)
-        runs = []
-        for name in selected:
-            config_path = ROOT / "experiments" / PAPER_EXPERIMENTS[name] / "config.json"
-            run_id = f"{args.run_id}-{name}" if args.run_id and len(selected) > 1 else args.run_id
-            runs.append((config_path, run_id))
+    config_path = args.config
+    if config_path is None:
+        config_path = ROOT / "experiments" / PAPER_EXPERIMENTS[args.experiment] / "config.json"
 
     try:
         output_root = args.output_root or ROOT / "outputs"
-        # Check both names before running either experiment with a shared prefix.
-        if len(runs) > 1 and args.run_id:
-            for _, run_id in runs:
-                _fresh_output_directories(output_root, _identifier(run_id, "run id"))
-        for config_path, run_id in runs:
-            result = run_experiment(config_path, run_id, output_root, args.include_optional, command=command)
-            _print_run(result)
+        result = run_experiment(config_path, args.run_id, output_root, args.include_optional, command=command)
+        _print_run(result)
     except (ValueError, TypeError, OSError, KeyError, ArithmeticError) as error:
         parser.exit(2, f"Experiment not completed: {error}\n")
     return 0
