@@ -4,7 +4,7 @@
   "epsilon": 0.001,
   "max_steps": 100000,
   "experiment": "baseline",
-  "description": "Table 1. Seven crossing chances with all probability starting in Room 1.",
+  "description": "Table 2. Seven crossing chances with all probability starting in Room 1.",
   "cases": [
     {
       "id": "c40",
