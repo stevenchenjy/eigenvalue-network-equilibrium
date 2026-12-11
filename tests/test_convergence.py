@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from network_models.convergence import l1_distance, simulate, total_variation_distance, validate_distribution
+from network_models.convergence import l1_distance, simulate, validate_distribution
 from network_models.matrices import four_room
 
 
@@ -14,8 +14,7 @@ def test_starting_distributions_change_time_without_changing_matrix():
 
 def test_strict_threshold_and_t0():
     matrix = four_room(.1)
-    # Use the actual floating-point distance: the solved pi can differ from
-    # exact uniform by roundoff. Equality to the computed value must not stop.
+    # Equality to the current distance must not satisfy a strict cutoff.
     initial = simulate(matrix,[1,0,0,0],max_steps=0).distances[0]
     result = simulate(matrix,[1,0,0,0],epsilon=initial)
     assert result.convergence_time == 1
@@ -23,14 +22,12 @@ def test_strict_threshold_and_t0():
     assert simulate(matrix,[.25]*4).convergence_time == 0
 
 
-def test_tv_relationship_and_consistent_stopping():
-    p,q = [1,0,0,0],[.25]*4
-    assert l1_distance(p,q) == 1.5
-    assert total_variation_distance(p,q) == .75
-    l1 = simulate(four_room(.1),p,epsilon=.002,metric="l1")
-    tv = simulate(four_room(.1),p,epsilon=.001,metric="tv")
-    assert l1.convergence_time == tv.convergence_time
-    np.testing.assert_allclose(l1.distances,2*tv.distances,atol=1e-14)
+def test_exact_four_room_cutoff_is_not_crossed_early_by_stationary_roundoff():
+    result = simulate(four_room(.25), [1, 0, 0, 0], epsilon=.5)
+    np.testing.assert_array_equal(result.distances, [1.5, .5, .25])
+    assert result.convergence_time == 2
+    assert simulate(four_room(.1), [.25]*4, epsilon=1e-18).convergence_time == 0
+
 
 
 @pytest.mark.parametrize("epsilon",[.1,.01,.001,1e-6])

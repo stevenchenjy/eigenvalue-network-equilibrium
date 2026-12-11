@@ -42,6 +42,12 @@ def test_nonuniform_stationary_distribution_and_reversibility():
     np.testing.assert_allclose(flows,flows.T,atol=1e-12)
 
 
+def test_nearly_symmetric_matrix_keeps_its_nonuniform_equilibrium():
+    matrix = np.array([[.8, .2], [.2000001, .7999999]])
+    expected = np.array([.2000001, .2]) / .4000001
+    np.testing.assert_allclose(stationary_distribution(matrix), expected, atol=1e-14, rtol=0)
+
+
 def test_stationary_distribution_exists_for_periodic_irreducible_chain():
     np.testing.assert_allclose(stationary_distribution(four_room(1)),[.25]*4,atol=1e-12)
     with pytest.raises(ValueError,match="irreducible"):

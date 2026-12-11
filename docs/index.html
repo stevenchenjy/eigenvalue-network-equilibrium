@@ -48,7 +48,7 @@
 <main>
   <header>
     <h1>Four rooms</h1>
-    <p>How does the magnitude of an eigenvalue determine the convergence time of a four-room Markov chain?</p>
+    <p>How does eigenvalue magnitude relate to convergence time in a four-room Markov chain?</p>
     <nav aria-label="On this page">
       <a href="#four-rooms">§4 Four-room experiment</a>
       <a href="#cutoff-example">§5 Stopping step</a>
@@ -61,7 +61,8 @@
 
   <section id="four-rooms">
     <h2>Four-room experiment</h2>
-    <p>Every run starts in Room 1. Only the crossing chance <i>c</i> changes. From step 1 on, the distance from equilibrium is the eigenvalue magnitude |λ| raised to the step number. The convergence time is the first step when the distance falls below 0.001.</p>
+    <p>Every run starts in Room 1. Only the crossing chance <i>c</i> changes. The program repeatedly multiplies the room probabilities by the movement matrix and adds the four absolute differences from 0.25. The convergence time is the first step when that L1 distance falls below 0.001. From step 1 onward, each move keeps the fraction |λ| of the previous distance, so a larger magnitude means slower convergence in these seven runs.</p>
+    <p class="help">This page is a fixed demonstration of the seven paper runs. For runs with your own settings, use the <a href="https://github.com/stevenchenjy/eigenvalue-network-equilibrium#run-in-python">Python workflow</a>. Editing the Python settings does not change the table or downloads on this page.</p>
     <figure>
       <svg id="magnitude-graph" role="img" aria-label="Convergence time in steps versus eigenvalue magnitude |λ|" viewBox="0 0 650 290"></svg>
       <figcaption>Each dot shows the convergence time for one of the seven runs. <a href="figures/eigenvalue-vs-time.png">Open Figure 4 from the paper</a></figcaption>

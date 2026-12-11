@@ -3,7 +3,6 @@ import pytest
 
 from network_models.convergence import l1_distance, simulate
 from network_models.eigen_analysis import spectral_summary, stationary_distribution
-from network_models.four_room_reference import four_room_expected_steps
 from network_models.matrices import four_room
 
 
@@ -46,13 +45,23 @@ def test_paper_table_one(c, magnitude, steps):
     start = [1, 0, 0, 0]
     result = simulate(matrix, start)
     assert spectral_summary(matrix).slem == pytest.approx(magnitude)
-    assert four_room_expected_steps(c, start, 0.001, 100000) == steps
     assert result.convergence_time == steps
     assert result.distances[-2] >= 0.001 > result.distances[-1]
 
 
-def test_four_room_formula_uses_a_strict_cutoff():
-    # At c=0.25, the distances after steps 1 and 2 are exactly 0.5 and 0.25.
-    p0 = [1, 0, 0, 0]
-    assert four_room_expected_steps(0.25, p0, epsilon=0.5, max_steps=1) is None
-    assert four_room_expected_steps(0.25, p0, epsilon=0.5, max_steps=2) == 2
+
+@pytest.mark.parametrize("c", [0.40, 0.30, 0.20, 0.10, 0.05, 0.02, 0.01, 0.90])
+def test_difference_pattern_and_l1_scaling_after_first_move(c):
+    matrix = four_room(c)
+    pattern = np.array([1., 1., -1., -1.])
+    eigenvalue = 1 - 2 * c
+    np.testing.assert_allclose(pattern @ matrix, eigenvalue * pattern, atol=1e-14)
+    result = simulate(matrix, [1, 0, 0, 0], max_steps=4)
+    differences = result.distributions - np.full(4, 0.25)
+    # Step 0 is not this pattern: equal sharing inside each group starts at step 1.
+    assert not np.allclose(differences[0], differences[0, 0] * pattern)
+    np.testing.assert_allclose(differences[1:], differences[1:, :1] * pattern, atol=1e-14)
+    np.testing.assert_allclose(differences[2:], eigenvalue * differences[1:-1], atol=1e-14)
+    assert result.distances[0] == pytest.approx(1.5)
+    assert result.distances[1] == pytest.approx(abs(eigenvalue))
+    np.testing.assert_allclose(result.distances[2:], abs(eigenvalue) * result.distances[1:-1], atol=1e-14)

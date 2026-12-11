@@ -63,7 +63,9 @@ def stationary_distribution(matrix, atol=1e-10):
     distribution for a reducible model. Periodic irreducible chains still
     have a unique stationary distribution; this function does not imply
     convergence. Tiny negative solver errors within atol are clipped, then
-    the result is normalized and checked. Matrix input is never modified.
+    the result is normalized and checked. For an exactly symmetric stochastic
+    matrix, use its uniform equilibrium after the same conditioning checks.
+    Matrix input is never modified.
     """
     atol = real_scalar(atol, "atol", 0)
     matrix = validate_stochastic(matrix)
@@ -91,6 +93,10 @@ def stationary_distribution(matrix, atol=1e-10):
     if pi.sum() <= 0:
         raise ArithmeticError("stationary solver returned zero total probability")
     pi /= pi.sum()
+    # Symmetry makes the column sums equal the row sums. The uniform row is
+    # stationary, without solver roundoff changing an exact cutoff equality.
+    if np.array_equal(matrix, matrix.T):
+        pi = np.full(n, 1.0 / n)
     residual = float(np.max(np.abs(pi@matrix-pi)))
     if residual > atol or abs(pi.sum()-1) > atol:
         raise ArithmeticError(f"stationary residual {residual} exceeds tolerance {atol}")

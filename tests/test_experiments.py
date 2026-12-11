@@ -5,16 +5,16 @@ import csv
 import hashlib
 import json
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import sys
 import uuid
 
 import numpy as np
-from PIL import Image
 import pytest
 
-from network_models.experiments import find_gap_matches, prepare_config, run_experiment
+from network_models.experiments import prepare_config, run_experiment
 
 
 PROJECT = Path(__file__).resolve().parents[1]
@@ -23,7 +23,7 @@ WRAPPER = PROJECT / "run_experiment.py"
 
 def small_config():
     return {
-        "schema_version": 1, "experiment": "starting_distributions", "metric": "l1",
+        "schema_version": 1, "experiment": "baseline", "metric": "l1",
         "epsilon": 0.001, "max_steps": 100,
         "cases": [{"id": "c10", "model": "four_room", "parameters": {"c": 0.1},
                    "starts": [{"id": "A", "vector": [1, 0, 0, 0]},
@@ -67,7 +67,9 @@ def test_cli_exports_crossing_trace_and_valid_hashes(tmp_path):
     assert provenance["source_sha256"]
     for relative_path, expected_hash in provenance["artifact_sha256"].items():
         assert hashlib.sha256((output_root / relative_path).read_bytes()).hexdigest() == expected_hash
-    assert len(list((output_root / "figures/test-cli").glob("*.png"))) == 2
+    assert (output_root / "logs/test-cli/run_report.md").is_file()
+    assert not (output_root / "figures").exists()
+    assert "matplotlib" not in provenance["runtime"]
 
 
 def test_default_cli_runs_only_the_seven_paper_cases(tmp_path):
@@ -84,26 +86,20 @@ def test_default_cli_runs_only_the_seven_paper_cases(tmp_path):
     assert "Eigenvalue magnitude | Cutoff | Convergence time (steps)" in run_report
     assert "Distance before | Distance at crossing" in run_report
     assert "| c10:A | 0.1 | 0.8 | 0.001 | 31 | 0.00123794 | 0.000990352" in run_report
-    with Image.open(tmp_path / "figures/paper/magnitude_vs_convergence.png") as image:
-        assert image.size == (1440, 792)
-        footer = image.crop((0, image.height - 36, image.width, image.height)).convert("RGB")
-        assert footer.getextrema() == ((255, 255), (255, 255), (255, 255))
+    with (tmp_path / "data/paper/traces.csv").open() as stream:
+        assert len(list(csv.DictReader(stream))) == 643
+    assert not (tmp_path / "figures").exists()
     assert process.stdout.count("Run report:") == 1
 
 
-def test_different_starts_remain_available_when_selected(tmp_path):
-    command = [sys.executable, str(WRAPPER), "--experiment", "different-starts",
-               "--run-id", "starts", "--output-root", str(tmp_path)]
-    process = subprocess.run(command, cwd=tmp_path, text=True, capture_output=True, timeout=45)
-    assert process.returncode == 0, process.stderr
-    assert {path.name for path in (tmp_path / "data").iterdir()} == {"starts"}
-
-    with (tmp_path / "data/starts/summary.csv").open() as stream:
-        measured = [int(row["convergence_time"]) for row in csv.DictReader(stream)]
-    assert measured == [31, 31, 1, 0]
-    run_report = (tmp_path / "logs/starts/run_report.md").read_text(encoding="utf-8")
-    assert "| fixed_c10:C | 0.1 | 0.8 | 0.001 | 1 |" in run_report
-    assert "| fixed_c10:D | 0.1 | 0.8 | 0.001 | 0 | — |" in run_report
+def test_retired_experiment_choice_is_rejected(tmp_path):
+    process = subprocess.run(
+        [sys.executable, str(WRAPPER), "--experiment", "different-starts", "--output-root", str(tmp_path)],
+        text=True, capture_output=True, timeout=30,
+    )
+    assert process.returncode == 2
+    assert "unrecognized arguments" in process.stderr
+    assert not (tmp_path / "data").exists()
 
 
 def test_identical_design_repeats_tables_and_refuses_overwrite(tmp_path):
@@ -119,7 +115,7 @@ def test_identical_design_repeats_tables_and_refuses_overwrite(tmp_path):
     assert (first["data_dir"] / "summary.csv").read_bytes() == original
 
 
-@pytest.mark.parametrize("mutation", ["bad_last_start", "entry_over_one", "unknown_key", "nan_epsilon", "duplicate_case", "bad_optional", "path_run_id"])
+@pytest.mark.parametrize("mutation", ["bad_last_start", "entry_over_one", "unknown_key", "nan_epsilon", "duplicate_case", "bad_model", "path_run_id"])
 def test_invalid_design_has_no_partial_output(tmp_path, mutation):
     config = small_config()
     run_id = "bad"
@@ -135,8 +131,8 @@ def test_invalid_design_has_no_partial_output(tmp_path, mutation):
         config["epsilon"] = float("nan")
     elif mutation == "duplicate_case":
         config["cases"].append(copy.deepcopy(config["cases"][0]))
-    elif mutation == "bad_optional":
-        config["optional_cases"] = [{"id": "bad_optional", "model": "does_not_exist", "starts": []}]
+    elif mutation == "bad_model":
+        config["cases"][0]["model"] = "does_not_exist"
     else:
         run_id = "../escape"
     path = write_config(tmp_path, config)
@@ -146,29 +142,11 @@ def test_invalid_design_has_no_partial_output(tmp_path, mutation):
     assert not output.exists()
 
 
-def test_gap_matching_enforces_tolerance_actual_start_and_metric():
-    def row(case_id, gap, time, p0=(1., 0.), epsilon=.001, metric="l1"):
-        return dict(case_id=case_id, start_id="point0", n=2, gap=gap, convergence_time=time,
-                    p0=list(p0), epsilon=epsilon, metric=metric, status="converged")
-    rows = [row("left", .2, 31), row("near", .205, 19), row("far", .22, 16),
-            row("other_start", .2, 4, p0=(0., 1.)), row("other_epsilon", .2, 3, epsilon=.01),
-            row("other_metric", .2, 2, metric="tv")]
-    pairs = find_gap_matches(rows, .01)
-    assert len(pairs) == 1
-    assert pairs[0]["left"] == "left:point0"
-    assert pairs[0]["right"] == "near:point0"
-    assert pairs[0]["different_times"] is True
-    assert pairs[0]["absolute_gap_difference"] <= .01
-    assert find_gap_matches([row("a", .2, 1), row("b", .4, 1)], .01) == []
-
-
-def test_optional_periodic_case_is_diagnosed_without_false_time(tmp_path):
+def test_periodic_case_is_diagnosed_without_false_time(tmp_path):
     config = small_config()
-    config["optional_cases"] = [{"id": "periodic", "model": "four_room", "parameters": {"c": 1.},
-                                 "starts": [{"id": "A", "vector": [1, 0, 0, 0]}]}]
-    assert len(prepare_config(config)) == 1
-    assert len(prepare_config(config, include_optional=True)) == 2
-    result = run_experiment(write_config(tmp_path, config), "periodic", tmp_path / "out", include_optional=True)
+    config["cases"].append({"id": "periodic", "model": "four_room", "parameters": {"c": 1.},
+                            "starts": [{"id": "A", "vector": [1, 0, 0, 0]}]})
+    result = run_experiment(write_config(tmp_path, config), "periodic", tmp_path / "out")
     periodic = [row for row in result["rows"] if row["case_id"] == "periodic"][0]
     assert periodic["status"] == "diagnostic_nonergodic"
     assert periodic["convergence_time"] is None
@@ -179,11 +157,10 @@ def test_optional_periodic_case_is_diagnosed_without_false_time(tmp_path):
 def test_every_shipped_configuration_validates():
     project = Path(__file__).resolve().parents[1]
     paths = sorted((project / "experiments").glob("*/config.json"))
-    assert {path.parent.name for path in paths} == {"baseline", "starting_distributions"}
+    assert {path.parent.name for path in paths} == {"baseline"}
     for path in paths:
         config = json.loads(path.read_text())
         assert prepare_config(config)
-        assert prepare_config(config, include_optional=True)
 
 
 def test_cli_reports_numerically_unresolved_stationary_system(tmp_path):
@@ -214,7 +191,8 @@ def test_launcher_from_other_directory_uses_current_source_and_project_outputs(t
     try:
         process = subprocess.run(command, cwd=other_directory, text=True, capture_output=True, timeout=45)
         assert process.returncode == 0, process.stderr
-        assert all(p.is_dir() for p in output_dirs)
+        assert output_dirs[0].is_dir() and output_dirs[2].is_dir()
+        assert not output_dirs[1].exists()
         assert not (other_directory / "outputs").exists()
         provenance = json.loads((output_dirs[2] / "provenance.json").read_text())
         assert provenance["output_root"] == str(PROJECT / "outputs")
@@ -222,6 +200,15 @@ def test_launcher_from_other_directory_uses_current_source_and_project_outputs(t
         assert provenance["command"] == command
         for relative_path in ["run_experiment.py", "src/network_models/experiments.py", "requirements-lock.txt", "pyproject.toml"]:
             assert provenance["source_sha256"][relative_path] == hashlib.sha256((PROJECT / relative_path).read_bytes()).hexdigest()
+        graph_line = next(line for line in process.stdout.splitlines() if line.startswith("Graph step: "))
+        graph_command = shlex.split(graph_line.removeprefix("Graph step: "))
+        assert graph_command == [sys.executable, str(PROJECT / "plot_results.py"), "--run-id", run_id,
+                                 "--output-root", str(PROJECT / "outputs")]
+        graph_process = subprocess.run(graph_command, cwd=other_directory, text=True, capture_output=True, timeout=45)
+        assert graph_process.returncode == 0, graph_process.stderr
+        assert len(list(output_dirs[1].glob("*.png"))) == 2
+        assert (output_dirs[2] / "plot_provenance.json").is_file()
+        assert not (other_directory / "outputs").exists()
     finally:
         for path in output_dirs:
             if path.exists():

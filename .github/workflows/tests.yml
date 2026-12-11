@@ -25,5 +25,7 @@ jobs:
         run: python -m pip install -r requirements-lock.txt
       - name: Run validation suite
         run: python -m pytest -q
-      - name: Run the seven four-room cases
+      - name: Generate the seven four-room data sets
         run: python run_experiment.py --run-id ci-paper
+      - name: Plot the saved seven-run data
+        run: python plot_results.py --run-id ci-paper
