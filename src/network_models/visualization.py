@@ -10,16 +10,12 @@ from matplotlib.ticker import FormatStrFormatter, MaxNLocator
 import numpy as np
 
 
-NOTICE = "Exploratory • AI-assisted • Not approved for submission"
-
-
 def _vector_label(vector):
     """Display only: three significant digits, with ≈ supplied by the caller."""
     return "[" + ", ".join(f"{float(value):.3g}" for value in vector) + "]"
 
 
 def _save(fig, path, note=None):
-    fig.text(0.5, 0.015, NOTICE, ha="center", fontsize=8, color="#42535d")
     if note:
         fig.text(0.02, 0.055, note, fontsize=7, color="0.35", va="bottom")
     # Reserve physical space for every footer line; a long legend must not
