@@ -1,4 +1,4 @@
-"""Checks of exported evidence and failure behavior, not research conclusions."""
+"""Checks of exported results and failure behavior."""
 
 import copy
 import csv
@@ -45,10 +45,11 @@ def test_cli_exports_crossing_trace_and_valid_hashes(tmp_path):
                "--run-id", "test-cli", "--output-root", str(output_root)]
     process = subprocess.run(command, text=True, capture_output=True, timeout=45)
     assert process.returncode == 0, process.stderr
-    assert "Not approved for assessed use" in process.stdout
+    assert process.stdout.startswith("Run: test-cli\n")
     with (output_root / "data/test-cli/summary.csv").open() as stream:
         summary = list(csv.DictReader(stream))
     by_start = {row["start_id"]: row for row in summary}
+    assert {row["status"] for row in summary} == {"converged"}
     assert int(by_start["A"]["convergence_time"]) == 31
     assert int(by_start["C"]["convergence_time"]) == 1
     assert int(by_start["D"]["convergence_time"]) == 0
@@ -61,13 +62,22 @@ def test_cli_exports_crossing_trace_and_valid_hashes(tmp_path):
     assert int(point_trace[0]["t"]) == 0
     np.testing.assert_allclose(json.loads(point_trace[1]["distribution"]), [.45, .45, .05, .05])
     provenance = json.loads((output_root / "logs/test-cli/provenance.json").read_text())
-    assert provenance["academic_use"] == "exploratory_unapproved"
+    obsolete_keys = {"academic_use", "student_authored", "instructor_approval"}
+    assert not obsolete_keys.intersection(summary[0])
+    assert not obsolete_keys.intersection(provenance)
     assert provenance["config_file_sha256"] == hashlib.sha256(config_path.read_bytes()).hexdigest()
     assert provenance["command"] == command
     assert provenance["source_sha256"]
     for relative_path, expected_hash in provenance["artifact_sha256"].items():
         assert hashlib.sha256((output_root / relative_path).read_bytes()).hexdigest() == expected_hash
-    assert (output_root / "logs/test-cli/run_report.md").is_file()
+    report = (output_root / "logs/test-cli/run_report.md").read_text(encoding="utf-8")
+    generated_text = "\n".join([
+        process.stdout, (output_root / "data/test-cli/summary.csv").read_text(),
+        report, json.dumps(provenance),
+    ]).lower()
+    for obsolete_notice in ["not approved", "assessed use", "instructor approval",
+                            "student independent verification", "material passport"]:
+        assert obsolete_notice not in generated_text
     assert not (output_root / "figures").exists()
     assert "matplotlib" not in provenance["runtime"]
 

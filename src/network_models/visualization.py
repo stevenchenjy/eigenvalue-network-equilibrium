@@ -1,4 +1,4 @@
-"""Exploratory plots only; nothing here exports into the manuscript directory."""
+"""Plots of saved Markov-chain results."""
 
 from pathlib import Path
 
@@ -24,7 +24,7 @@ def _save(fig, path, note=None):
     footer_margin = 0.055 + (note.count("\n") + 1) * 9 / (72 * fig.get_figheight()) + 0.025 if note else 0.045
     fig.tight_layout(rect=(0, footer_margin, 1, 1))
     fig.savefig(path, dpi=160, bbox_inches="tight", pad_inches=0.15,
-                metadata={"Software": "network_models exploratory workflow"})
+                metadata={"Software": "network_models plotting"})
     plt.close(fig)
     return path
 
@@ -71,7 +71,7 @@ def _save_magnitude_plot(rows, path, note=None):
             )
         if note:
             ax.set_title(note, loc="left", fontsize=8, color="0.35")
-        fig.savefig(path, dpi=180, metadata={"Software": "network_models exploratory workflow"})
+        fig.savefig(path, dpi=180, metadata={"Software": "network_models plotting"})
         plt.close(fig)
     return path
 

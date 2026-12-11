@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "eigenvalue-network-equilibrium"
 version = "0.1.0"
-description = "Exploratory, AI-assisted Markov-chain research aids for an independent study"
+description = "Tools for eigenvalue magnitude and convergence in a four-room Markov chain"
 requires-python = ">=3.10"
 dependencies = ["numpy>=2.1,<3"]
 

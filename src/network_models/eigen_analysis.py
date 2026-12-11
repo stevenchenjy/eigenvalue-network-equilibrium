@@ -1,4 +1,4 @@
-"""Numerical spectra and left stationary vectors for exploratory study."""
+"""Numerical spectra and left stationary vectors for Markov chains."""
 from dataclasses import dataclass
 
 import numpy as np

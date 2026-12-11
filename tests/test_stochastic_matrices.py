@@ -1,4 +1,4 @@
-"""Exploratory software validation, not student-authored mathematical evidence."""
+"""Input validation and stochastic-matrix reference checks."""
 import numpy as np
 import pytest
 

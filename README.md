@@ -92,4 +92,4 @@ The paper uses the seven supplied cases, the Room 1 start, and L1 distance stric
 | 0.02 | 0.96 | 170 |
 | 0.01 | 0.98 | 342 |
 
-AI helped write and check the code and graphs. Check with the instructor before using generated results in assessed work. [Software record](docs/software_origin.json)
+AI helped write and check the code and graphs. [Software record](docs/software_origin.json)

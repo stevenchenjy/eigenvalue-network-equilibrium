@@ -1,5 +1,5 @@
 {
-  "origin": "Initial AI-assisted exploratory computational prototype; extracted for a standalone coding repository",
+  "origin": "Initial AI-assisted computational prototype; extracted for a standalone coding repository",
   "source_date": "2026-10-25",
   "source_sha256": {
     "src/network_models/convergence.py": "e5f88355de361586715896e1ab1e7c3cf38868bbc3eee520a1c2bf71e368c506",
@@ -31,10 +31,6 @@
     "docs/numerical_conventions.md": "73893e5f3ea9956c9ba8e8fc4ccd79b2c8cbf3af948020c342a065ba3dd50f08"
   },
   "scope": "Python source, tests, experiment designs, dependencies and numerical conventions only",
-  "student_independent_authorship": "not_claimed",
-  "instructor_approval": "not_recorded",
-  "academic_use": "exploratory_unapproved",
-  "published_research_findings": false,
   "manuscript_included": false,
   "generated_outputs_included": false,
   "note": "Hashes refer to extraction inputs. Publication-specific documentation may be adapted for standalone use; the Git commit identifies the published version."

@@ -1,9 +1,4 @@
-"""Small deterministic exploratory experiments with a local, auditable CLI.
-
-All generated outputs are AI-assisted exploratory aids. Instructor approval is
-not inferred from successful numerical validation. No output is copied into a
-manuscript or treated as independently authored work.
-"""
+"""Deterministic four-room experiments with CSV output and reproducible run records."""
 
 import argparse
 import csv
@@ -31,7 +26,7 @@ SUMMARY_FIELDS = [
     "case_id", "start_id", "model", "n", "parameters", "p0", "stationary", "eigenvalues",
     "eigenvalue_magnitude", "metric", "epsilon", "max_steps", "status", "convergence_time",
     "iterations", "initial_distance", "final_distance", "stationary_residual_l1",
-    "irreducible", "aperiodic", "period", "academic_use",
+    "irreducible", "aperiodic", "period",
 ]
 
 
@@ -195,7 +190,7 @@ def calculate_cases(prepared):
                 "eigenvalues": _jsonable(spectrum.eigenvalues), "eigenvalue_magnitude": spectrum.slem,
                 "metric": case["metric"], "epsilon": case["epsilon"], "max_steps": case["max_steps"],
                 "irreducible": diagnostic.irreducible, "aperiodic": diagnostic.aperiodic,
-                "period": diagnostic.period, "academic_use": "exploratory_unapproved",
+                "period": diagnostic.period,
                 "stationary_residual_l1": None if stationary is None else float(np.abs(stationary @ matrix - stationary).sum()),
             }
             if not diagnostic.ergodic:
@@ -299,12 +294,9 @@ def run_experiment(config_path, run_id=None, output_root=None, command=None):
     limited = sum(r["status"] == "iteration_limit" for r in rows)
     rejected = sum(r["status"] == "diagnostic_nonergodic" for r in rows)
     report = [
-        "# Exploratory run receipt", "", "## Material Passport", "",
+        "# Run report", "",
         f"- Run ID: `{run_id}`", f"- Started (UTC): {now.isoformat()}",
-        "- Origin: AI-generated exploratory software and outputs.",
-        "- Student independent verification: pending.", "- Instructor approval for assessed use: pending.",
-        "- Method: deterministic row-vector probability propagation; no random walkers or RNG.",
-        "- Publication/delivery: local files only; nothing inserted into the manuscript.", "",
+        "- Method: deterministic row-vector probability propagation; no random walkers or RNG.", "",
         "## Execution", "", f"Configuration: `{config_path}`",
         f"Cases/starts: {len(rows)}; converged: {converged}; iteration limit: {limited}; diagnosed nonergodic: {rejected}.",
         "The status 'converged' refers to the configured strict numerical threshold for that starting vector; it is not a worst-case mixing-time claim.", "",
@@ -313,7 +305,7 @@ def run_experiment(config_path, run_id=None, output_root=None, command=None):
     report.extend(f"| {r['case_id']} | {r['start_id']} | {r['metric']} | {r['epsilon']:g} | {r['eigenvalue_magnitude']:.8g} | {r['status']} | {r['convergence_time'] if r['convergence_time'] is not None else '—'} |" for r in rows)
     report.extend(_four_room_cutoff_lines(rows, traces))
     graph_command = _plot_command(run_id, output_root)
-    report.extend(["", "## Graphs", "", "Graph generation is a separate step. This command plots the saved CSVs and recorded configuration:", "", f"`{graph_command}`", "", "The data step does not require Matplotlib.", "", "## Next verification", "", "Independently check selected transitions, spectrum, stationary residuals and first-passage rows. Form a student-authored explanatory question before adding further experiments. Do not copy these results or plots into assessed work without instructor approval.", ""])
+    report.extend(["", "## Graphs", "", "Graph generation is a separate step. This command plots the saved CSVs and recorded configuration:", "", f"`{graph_command}`", "", "The data step does not require Matplotlib.", ""])
     (log_dir / "run_report.md").write_text("\n".join(report), encoding="utf-8")
     _write_json(log_dir / "config.json", config)
     artifacts = sorted([*data_dir.glob("*"), log_dir / "run_report.md", log_dir / "config.json"])
@@ -336,8 +328,7 @@ def run_experiment(config_path, run_id=None, output_root=None, command=None):
         "config_file_sha256": hashlib.sha256(raw_config).hexdigest(),
         "config_canonical_sha256": hashlib.sha256(canonical_json(config).encode()).hexdigest(),
         "config": config,
-        "academic_use": "exploratory_unapproved", "student_authored": False,
-        "instructor_approval": None, "deterministic": True, "random_seed": None,
+        "deterministic": True, "random_seed": None,
         "row_stochastic": True, "update_rule": "p_next = p @ P", "stopping_rule": "distance < epsilon; t=0 checked",
         "runtime": {"python": platform.python_version(), "numpy": np.__version__, "platform": platform.platform()},
         "source_sha256": source_hashes,
@@ -351,8 +342,7 @@ def run_experiment(config_path, run_id=None, output_root=None, command=None):
 
 
 def _print_run(result):
-    print(f"Exploratory run: {result['run_id']}")
-    print("Not approved for assessed use. No manuscript content was generated.")
+    print(f"Run: {result['run_id']}")
     print("case_id,start_id,eigenvalue_magnitude,status,convergence_time")
     for row in result["rows"]:
         print(f"{row['case_id']},{row['start_id']},{row['eigenvalue_magnitude']:.8g},{row['status']},{row['convergence_time']}")
