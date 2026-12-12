@@ -18,6 +18,8 @@ How does eigenvalue magnitude relate to convergence time in a four-room Markov c
 
 The website is a fixed demonstration of the seven runs in Table 1. Python and the browser both find convergence time by repeated matrix multiplication and L1 distance. Eigenvalue magnitude explains the fraction of distance left after each move from step 1 onward. Editing the Python settings changes your local runs; it does not change the website's table or downloads.
 
+Python reports the eigenvalue magnitude as `abs(1 - 2*c)`, matching the paper, and retains NumPy's eigenvalues as a numerical consistency check.
+
 ## Run in Python
 
 Use Python 3.13 and the **complete repository folder**, including `src/` and `experiments/`. Download and extract the whole ZIP or clone the repository. Copying only `run_experiment.py` is not enough. Open a terminal in the folder containing `run_experiment.py` and `plot_results.py`.

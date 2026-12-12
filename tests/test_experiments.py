@@ -2,6 +2,7 @@
 
 import copy
 import csv
+from dataclasses import replace
 import hashlib
 import json
 from pathlib import Path
@@ -14,6 +15,7 @@ import uuid
 import numpy as np
 import pytest
 
+from network_models import experiments
 from network_models.experiments import prepare_config, run_experiment
 
 
@@ -36,6 +38,35 @@ def write_config(tmp_path, config=None):
     path = tmp_path / "config.json"
     path.write_text(json.dumps(config or small_config()), encoding="utf-8")
     return path
+
+
+@pytest.mark.parametrize("c,magnitude", [(0.1, 0.8), (0.5, 0.0), (0.9, 0.8)])
+def test_reported_magnitude_uses_formula_while_retaining_numerical_diagnostic(tmp_path, monkeypatch, c, magnitude):
+    numerical_summary = experiments.spectral_summary
+
+    def slightly_rounded_summary(matrix):
+        spectrum = numerical_summary(matrix)
+        return replace(spectrum, slem=spectrum.slem + 1e-13)
+
+    monkeypatch.setattr(experiments, "spectral_summary", slightly_rounded_summary)
+    config = small_config()
+    config["cases"][0]["parameters"]["c"] = c
+    result = run_experiment(write_config(tmp_path, config), "formula", tmp_path / "outputs")
+    assert all(row["eigenvalue_magnitude"] == magnitude for row in result["rows"])
+    with (result["data_dir"] / "summary.csv").open() as stream:
+        assert all(float(row["eigenvalue_magnitude"]) == magnitude for row in csv.DictReader(stream))
+    details = json.loads((result["data_dir"] / "case_details.json").read_text())
+    assert details[0]["spectrum"]["slem"] > magnitude
+
+
+def test_inconsistent_numerical_spectrum_is_rejected_before_export(tmp_path, monkeypatch):
+    numerical_summary = experiments.spectral_summary
+    monkeypatch.setattr(experiments, "spectral_summary",
+                        lambda matrix: replace(numerical_summary(matrix), slem=0.1))
+    output = tmp_path / "outputs"
+    with pytest.raises(ArithmeticError, match="numerical spectrum"):
+        run_experiment(write_config(tmp_path), "inconsistent", output)
+    assert not output.exists()
 
 
 def test_cli_exports_crossing_trace_and_valid_hashes(tmp_path):

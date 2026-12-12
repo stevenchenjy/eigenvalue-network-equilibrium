@@ -147,6 +147,10 @@ def prepare_config(config):
         diagnostic = diagnose_chain(matrix)
         stationary = stationary_distribution(matrix) if diagnostic.irreducible else None
         spectrum = spectral_summary(matrix)
+        # four_room has validated c; report the paper's formula and check NumPy's result.
+        magnitude = abs(1 - 2 * parameters["c"])
+        if not np.isclose(magnitude, spectrum.slem, atol=1e-12, rtol=0):
+            raise ArithmeticError(f"{case_id}: four-room formula magnitude disagrees with the numerical spectrum")
         case_epsilon = _positive_finite(case.get("epsilon", epsilon), f"epsilon for {case_id}")
         starts = case.get("starts")
         if not isinstance(starts, list) or not starts:
@@ -162,6 +166,7 @@ def prepare_config(config):
         prepared.append({
             "case_id": case_id, "model": model, "parameters": parameters,
             "matrix": matrix, "diagnostic": diagnostic, "spectrum": spectrum,
+            "eigenvalue_magnitude": magnitude,
             "stationary": stationary, "starts": start_vectors,
             "epsilon": case_epsilon, "metric": metric, "max_steps": max_steps,
         })
@@ -187,7 +192,7 @@ def calculate_cases(prepared):
                 "case_id": case["case_id"], "start_id": start_id, "model": case["model"],
                 "n": matrix.shape[0], "parameters": case["parameters"], "p0": p0.tolist(),
                 "stationary": None if stationary is None else stationary.tolist(),
-                "eigenvalues": _jsonable(spectrum.eigenvalues), "eigenvalue_magnitude": spectrum.slem,
+                "eigenvalues": _jsonable(spectrum.eigenvalues), "eigenvalue_magnitude": case["eigenvalue_magnitude"],
                 "metric": case["metric"], "epsilon": case["epsilon"], "max_steps": case["max_steps"],
                 "irreducible": diagnostic.irreducible, "aperiodic": diagnostic.aperiodic,
                 "period": diagnostic.period,
