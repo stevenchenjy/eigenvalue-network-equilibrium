@@ -101,6 +101,7 @@ def diagnose_chain(matrix):
     matrix = validate_stochastic(matrix)
     n = len(matrix)
     adjacency = matrix > 0
+    # If every room can reach Room 1 and vice versa, all rooms can reach each other.
     irreducible = len(_reachable(adjacency)) == n and len(_reachable(adjacency.T)) == n
     if not irreducible:
         return ChainDiagnostics(n, False, False, None)
@@ -114,6 +115,7 @@ def diagnose_chain(matrix):
             if depths[neighbor] == -1:
                 depths[neighbor] = depths[node] + 1
                 queue.append(neighbor)
+    # A period of 2, for example, means a return takes an even number of moves.
     period = 0
     for node, neighbor in zip(*np.nonzero(adjacency)):
         period = gcd(period, abs(depths[node] + 1 - depths[neighbor]))

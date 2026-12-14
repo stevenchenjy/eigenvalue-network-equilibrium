@@ -6,15 +6,17 @@ from network_models.matrices import four_room
 
 
 def test_starting_distributions_change_time_without_changing_matrix():
+    # Keep c fixed and change only the starting probabilities.
     matrix = four_room(.1)
     times = [simulate(matrix,p).convergence_time for p in
              [[1,0,0,0],[0,1,0,0],[.5,0,.5,0],[.25]*4]]
+    # The third start reaches equilibrium in one move. The fourth starts there.
     assert times == [31,31,1,0]
 
 
 def test_strict_threshold_and_t0():
     matrix = four_room(.1)
-    # Equality to the current distance must not satisfy a strict cutoff.
+    # When the starting distance equals the cutoff, the run takes another step.
     initial = simulate(matrix,[1,0,0,0],max_steps=0).distances[0]
     result = simulate(matrix,[1,0,0,0],epsilon=initial)
     assert result.convergence_time == 1

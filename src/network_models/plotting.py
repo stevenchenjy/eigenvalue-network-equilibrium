@@ -133,6 +133,7 @@ def _load_saved_run(inputs):
             raise ValueError(f"{trace_id} step 0 differs from the recorded start")
         trace["distances"] = np.array(trace["distances"])
         trace["distributions"] = np.array(trace["distributions"])
+        # A converged run should cross the cutoff only on its last saved step.
         below = trace["distances"] < trace["epsilon"]
         expected_crossing = trace["convergence_time"] is not None
         if np.any(below[:-1]) or bool(below[-1]) != expected_crossing:

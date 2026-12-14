@@ -62,7 +62,7 @@
   <section id="four-rooms">
     <h2>Four-room experiment</h2>
     <p>Every run starts in Room 1. Only the crossing chance <i>c</i> changes. The program repeatedly multiplies the room probabilities by the movement matrix and adds the four absolute differences from 0.25. The convergence time is the first step when that L1 distance falls below 0.001. From step 1 onward, each move keeps the fraction |λ| of the previous distance, so a larger magnitude means slower convergence in these seven runs.</p>
-    <p class="help">This page is a fixed demonstration of the seven paper runs. For runs with your own settings, use the <a href="https://github.com/stevenchenjy/eigenvalue-network-equilibrium#run-in-python">Python workflow</a>. Editing the Python settings does not change the table or downloads on this page.</p>
+    <p class="help">This page is a fixed demonstration of the seven paper runs. For runs with your own settings, use the <a href="https://github.com/stevenchenjy/eigenvalue-network-equilibrium#run-the-experiment">Python workflow</a>. Editing the Python settings does not change the table or downloads on this page.</p>
     <figure>
       <svg id="magnitude-graph" role="img" aria-label="Convergence time in steps versus eigenvalue magnitude |λ|" viewBox="0 0 650 290"></svg>
       <figcaption>Each dot shows the convergence time for one of the seven runs. <a href="figures/eigenvalue-vs-time.png">Open Figure 4 from the paper</a></figcaption>

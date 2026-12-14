@@ -35,6 +35,7 @@ def test_invalid_baseline_parameters(c):
 
 
 def test_diagnostics_distinguish_structure_from_eigenvalues():
+    # At c = 1 the groups alternate. At c = 0 they stay separate.
     assert diagnose_chain(four_room(.1)).ergodic
     periodic = diagnose_chain(four_room(1))
     assert periodic.irreducible and not periodic.aperiodic and periodic.period == 2

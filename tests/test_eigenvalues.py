@@ -10,12 +10,15 @@ from network_models.matrices import four_room, bottleneck_network
 @pytest.mark.parametrize("c",[.01,.02,.05,.1,.2,.3,.4])
 def test_reference_spectrum_and_gap(c):
     spectrum = spectral_summary(four_room(c))
+    # Two eigenvalues are zero because each pair of rooms evens out in one move.
     np.testing.assert_allclose(np.sort(spectrum.eigenvalues.real), np.sort([1,1-2*c,0,0]), atol=1e-12)
+    # All seven values of c are below 0.5, so |1 - 2c| = 1 - 2c.
     assert spectrum.slem == pytest.approx(1-2*c,abs=1e-12)
     assert spectrum.gap == pytest.approx(2*c,abs=1e-12)
 
 
 def test_negative_and_repeated_unit_eigenvalues():
+    # At c = 0.90, the eigenvalue is -0.80 and its magnitude is 0.80.
     assert spectral_summary(four_room(.9)).slem == pytest.approx(.8)
     assert spectral_summary(four_room(.9)).gap == pytest.approx(.2)
     assert spectral_summary(four_room(1)).gap == pytest.approx(0,abs=1e-12)

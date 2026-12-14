@@ -38,12 +38,13 @@ def spectral_summary(matrix, eigen_atol=1e-8):
     """
     eigen_atol = real_scalar(eigen_atol, "eigen_atol", 0)
     values = sorted_eigenvalues(matrix)
-    # Eigenvalue 1 represents equilibrium. Skip one copy before measuring the gap.
+    # The stationary distribution has eigenvalue 1. Set aside one copy.
     distance_from_one = np.abs(values - 1)
     stationary_index = int(np.argmin(distance_from_one))
     if distance_from_one[stationary_index] > eigen_atol:
         raise ArithmeticError("could not identify stationary eigenvalue 1 within tolerance")
     remaining = np.delete(values, stationary_index)
+    # For the four-room matrix, the remaining values are 1 - 2c, 0 and 0.
     slem = float(np.max(np.abs(remaining))) if len(remaining) else 0.0
     if slem > 1 + eigen_atol:
         raise ArithmeticError("calculated SLEM exceeds 1 beyond tolerance")

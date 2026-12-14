@@ -1,4 +1,4 @@
-"""Run the current local source without depending on an editable installation."""
+"""Run the seven four-room cases in Table 1 by default."""
 
 from pathlib import Path
 import sys

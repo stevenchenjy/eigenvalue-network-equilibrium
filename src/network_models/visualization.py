@@ -114,6 +114,7 @@ def render_figures(rows, traces, output_dir, selected_trace_ids=None):
             ax.semilogy([], [], marker="o", linestyle="none", label=label)
         else:
             displayed = np.maximum(distances, display_floor)
+            # A log scale makes small changes near the cutoff easier to see.
             line, = ax.semilogy(np.arange(len(distances)), displayed, marker="." if len(distances) < 5 else None, label=label)
             below_floor = distances < display_floor
             if np.any(below_floor):

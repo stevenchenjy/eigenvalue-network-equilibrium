@@ -22,6 +22,7 @@ def four_room(c):
     return validate_stochastic([group_a_row, group_a_row, group_b_row, group_b_row])
 
 
+# The networks below are extra examples for the tests. Table 1 uses four_room.
 def two_cluster(n_per_group=3, c=.1):
     """Choose the destination group with weights (1-c,c), then a room uniformly."""
     size = integer_parameter(n_per_group, "n_per_group", 1)

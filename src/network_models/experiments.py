@@ -1,4 +1,4 @@
-"""Deterministic four-room experiments with CSV output and reproducible run records."""
+"""Run the four-room experiment and save the settings, results and steps."""
 
 import argparse
 import csv
@@ -22,6 +22,7 @@ from .eigen_analysis import spectral_summary, stationary_distribution
 
 ROOT = Path(__file__).resolve().parents[2]
 SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$")
+# Each row in summary.csv describes one matrix and one starting distribution.
 SUMMARY_FIELDS = [
     "case_id", "start_id", "model", "n", "parameters", "p0", "stationary", "eigenvalues",
     "eigenvalue_magnitude", "metric", "epsilon", "max_steps", "status", "convergence_time",
@@ -31,6 +32,7 @@ SUMMARY_FIELDS = [
 
 
 def _jsonable(value):
+    """Convert arrays and complex eigenvalues into values JSON can store."""
     if is_dataclass(value):
         return _jsonable(asdict(value))
     if isinstance(value, dict):
@@ -78,6 +80,7 @@ def _keys(obj, allowed, name):
 
 
 def _starting_vector(spec, matrix, stationary):
+    """Build p(0), the room probabilities before the first move."""
     _keys(spec, {"id", "vector", "kind", "node"}, "start")
     _identifier(spec.get("id"), "start id")
     n = matrix.shape[0]
@@ -105,7 +108,7 @@ def _starting_vector(spec, matrix, stationary):
 
 
 def prepare_config(config):
-    """Validate the entire selected design before any output directories exist."""
+    """Check all cases and starting vectors before saving any results."""
     _keys(config, {
         "schema_version", "experiment", "description", "metric", "epsilon", "max_steps",
         "cases", "selected_traces",
@@ -128,6 +131,7 @@ def prepare_config(config):
     if not isinstance(selected, list) or not all(isinstance(v, str) for v in selected):
         raise ValueError("selected_traces must be a list of case_id:start_id strings")
     prepared, seen, trace_ids = [], set(), set()
+    # In Table 1, only the crossing chance c changes between runs.
     for case in cases:
         _keys(case, {"id", "model", "parameters", "starts", "epsilon"}, "case")
         case_id = _identifier(case.get("id"), "case id")
@@ -147,8 +151,10 @@ def prepare_config(config):
         diagnostic = diagnose_chain(matrix)
         stationary = stationary_distribution(matrix) if diagnostic.irreducible else None
         spectrum = spectral_summary(matrix)
-        # four_room has validated c; report the paper's formula and check NumPy's result.
+        # Each move multiplies the difference between group totals by (1 - c) - c.
+        # Take the absolute value of this eigenvalue to get its magnitude.
         magnitude = abs(1 - 2 * parameters["c"])
+        # Check this magnitude against the eigenvalues NumPy found for P.
         if not np.isclose(magnitude, spectrum.slem, atol=1e-12, rtol=0):
             raise ArithmeticError(f"{case_id}: four-room formula magnitude disagrees with the numerical spectrum")
         case_epsilon = _positive_finite(case.get("epsilon", epsilon), f"epsilon for {case_id}")
@@ -179,7 +185,6 @@ def calculate_cases(prepared):
     """Calculate all results without writing files; rejected chains are diagnosed."""
     rows, traces, details = [], {}, []
     for case in prepared:
-        # Eigenvalue magnitude belongs to P; convergence time is measured by iteration.
         matrix, diagnostic, spectrum = case["matrix"], case["diagnostic"], case["spectrum"]
         stationary = case["stationary"]
         details.append({
@@ -187,6 +192,7 @@ def calculate_cases(prepared):
             "transition_matrix": matrix, "starts": case["starts"], "diagnostics": diagnostic,
             "stationary": stationary, "spectrum": spectrum,
         })
+        # The matrix stays the same for every start in this case.
         for start_id, p0 in case["starts"].items():
             row = {
                 "case_id": case["case_id"], "start_id": start_id, "model": case["model"],
@@ -196,11 +202,14 @@ def calculate_cases(prepared):
                 "metric": case["metric"], "epsilon": case["epsilon"], "max_steps": case["max_steps"],
                 "irreducible": diagnostic.irreducible, "aperiodic": diagnostic.aperiodic,
                 "period": diagnostic.period,
+                # At equilibrium, one more move should leave the probabilities unchanged.
                 "stationary_residual_l1": None if stationary is None else float(np.abs(stationary @ matrix - stationary).sum()),
             }
             if not diagnostic.ergodic:
+                # Record why the chain was skipped and leave its time blank.
                 row.update(status="diagnostic_nonergodic", convergence_time=None, iterations=0, initial_distance=None, final_distance=None)
             else:
+                # Measure time by multiplying p by P until the L1 distance is below the cutoff.
                 result = simulate(matrix, p0, epsilon=case["epsilon"], max_steps=case["max_steps"], metric=case["metric"])
                 row.update(
                     status=result.status, convergence_time=result.convergence_time,
@@ -254,6 +263,7 @@ def _four_room_cutoff_lines(rows, traces):
         c = row["parameters"]["c"]
         time = row["convergence_time"]
         distances = traces[case_start]["distances"]
+        # For c = 0.10 in Table 1, step 30 is above 0.001 and step 31 is below.
         before = f"{distances[time - 1]:.8g}" if time else "—"
         crossing = f"{distances[time]:.8g}" if time is not None else "—"
         time_label = time if time is not None else "Not reached"
@@ -283,6 +293,7 @@ def run_experiment(config_path, run_id=None, output_root=None, command=None):
         writer.writeheader()
         for row in rows:
             writer.writerow({k: canonical_json(v) if isinstance(v, (list, dict)) else v for k, v in row.items()})
+    # Save every step, including step 0, even for runs left off the distance graph.
     with (data_dir / "traces.csv").open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=["case_id", "start_id", "t", "distance", "distribution", "metric", "epsilon"])
         writer.writeheader()
@@ -325,6 +336,7 @@ def run_experiment(config_path, run_id=None, output_root=None, command=None):
     if command is None:
         command = [sys.executable, "-m", "network_models.experiments", "--config", str(config_path),
                    "--run-id", run_id, "--output-root", str(output_root)]
+    # Keep the command, inputs and software versions so the run can be repeated.
     provenance = {
         "schema_version": 1, "run_id": run_id, "experiment": config["experiment"],
         "started_utc": now.isoformat(), "finished_utc": datetime.now(timezone.utc).isoformat(),
@@ -369,6 +381,7 @@ def main(argv=None, command=None):
 
     config_path = args.config
     if config_path is None:
+        # The default file starts all seven runs in Room 1.
         config_path = ROOT / "experiments" / "baseline" / "config.json"
 
     try:

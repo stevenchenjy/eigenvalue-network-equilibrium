@@ -1,3 +1,5 @@
+"""Check that repeating the same run gives the same results at every step."""
+
 import numpy as np
 
 from network_models.convergence import simulate

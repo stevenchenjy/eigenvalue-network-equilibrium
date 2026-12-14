@@ -1,4 +1,4 @@
-"""Plot a saved run using the current local plotting source."""
+"""Draw both graphs from a saved run using its run ID."""
 
 from pathlib import Path
 import sys

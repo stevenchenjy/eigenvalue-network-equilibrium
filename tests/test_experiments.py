@@ -46,6 +46,7 @@ def test_reported_magnitude_uses_formula_while_retaining_numerical_diagnostic(tm
 
     def slightly_rounded_summary(matrix):
         spectrum = numerical_summary(matrix)
+        # Add a tiny rounding error to check that the CSV still uses |1 - 2c|.
         return replace(spectrum, slem=spectrum.slem + 1e-13)
 
     monkeypatch.setattr(experiments, "spectral_summary", slightly_rounded_summary)
